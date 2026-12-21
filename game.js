@@ -22,7 +22,7 @@ function startRound(){if(phase!=='bet')return;if(balance<bet){msg='弹珠不够�
  while(lit.size<mult.litSlots)lit.add(Math.floor(Math.random()*config.slotCount));
  phase='add';multAt=Date.now();msg='本局 '+mult.value+'x，金色加投、减投1可退，再发射'}
 function fire(){if(phase!=='add')return;phase='fly';chargeTouch=null;
- ball={x:400,y:600,launchPower:power,vx:0,vy:-(8.5+Math.pow(power,1.35)*5.5),r:11,mode:'channel'};power=0}
+ ball={x:400,y:600,launchPower:power,vx:0,vy:-(8.5+Math.pow(power,1.35)*5.5),r:10,mode:'channel'};power=0}
 function settle(){const idx=Math.max(0,Math.min(11,Math.floor((ball.x-34)/29.33)));
  if(lit.has(idx)){const win=bet*mult.value;balance+=win;msg='进奖励口！出珠 '+win+' 颗';result={win:true,text:'中奖！',sub:'出珠 '+win+' 颗'}}
  else{msg='没进奖励口，本局投入输掉';result={win:false,text:'没中奖',sub:'投入 '+bet+' 颗输掉'}}
@@ -47,9 +47,9 @@ function stepBall(dt){if(!ball)return;dt=Math.min(2,Math.max(.5,dt||1));
  if(ball.x>362&&ball.y>180){ball.x=362;ball.vx=-Math.abs(ball.vx)*0.86}
  if(ball.y<158){ball.y=158;ball.vy=Math.abs(ball.vy)*0.55}
  for(const p of pins){const dx=ball.x-p.x,dy=ball.y-p.y,d=Math.hypot(dx,dy);
-  if(d<15&&d>0){const nx=dx/d,ny=dy/d,dot=ball.vx*nx+ball.vy*ny;
+  if(d<14&&d>0){const nx=dx/d,ny=dy/d,dot=ball.vx*nx+ball.vy*ny;
    if(dot<0){ball.vx-=1.82*dot*nx;ball.vy-=1.82*dot*ny;const tx=-ny,ty=nx,tan=ball.vx*tx+ball.vy*ty;ball.vx-=tan*0.06*tx;ball.vy-=tan*0.06*ty;ball.vx+=(Math.random()-0.5)*0.12}
-   ball.x=p.x+nx*15;ball.y=p.y+ny*15}}}
+   ball.x=p.x+nx*14;ball.y=p.y+ny*14}}}
  if(ball.x<52){ball.x=52;ball.vx=Math.max(1.2,Math.abs(ball.vx)*0.86)}
  if(ball.x>362){ball.x=362;ball.vx=-Math.abs(ball.vx)*0.86}
  ball.still=(Math.hypot(ball.vx,ball.vy)<0.8)?(ball.still||0)+1:0;
