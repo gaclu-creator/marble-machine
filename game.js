@@ -46,7 +46,7 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#120d1f';ctx.fillRe
  for(let i=0;i<18;i++){ctx.beginPath();ctx.arc(28+i*22.5,24,5,0,Math.PI*2);
   ctx.fillStyle=(i+Math.floor(Date.now()/300))%3===0?'#ff2d55':((i+Math.floor(Date.now()/300))%3===1?'#ffd23f':'#00c2ff');ctx.fill()}
  ctx.textAlign='center';ctx.fillStyle='#fff';ctx.font='bold 34px sans-serif';
- ctx.shadowColor='#ff2d55';ctx.fillStyle='#d92323';ctx.shadowBlur=14;ctx.fillText('弹 珠 机',220,66);ctx.shadowBlur=0;
+ ctx.shadowColor='#ff2d55';ctx.fillStyle='#d92323';ctx.shadowBlur=14;ctx.fillText('幸运钢珠台',220,66);ctx.shadowBlur=0;
  ctx.fillStyle='rgba(120,0,40,.88)';roundRect(28,78,384,58,14);ctx.fill();ctx.strokeStyle='#ffd23f';ctx.lineWidth=2;roundRect(28,78,384,58,14);ctx.stroke();
  ctx.fillStyle='#ffe08a';ctx.font='bold 19px sans-serif';
  ctx.fillText('弹珠 '+balance+'    投入 '+bet+'    倍数 '+(mult?mult.value+'x':'?'),220,102);
