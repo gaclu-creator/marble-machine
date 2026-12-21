@@ -7,7 +7,7 @@ let balance=config.startBalance,bet=config.minBet,phase='bet',mult=null,lit=new 
 let msg='先投入弹珠开局，最低5颗';let powerDir=1,chargeTouch=null,result=null,resultUntil=0;
 const pins=[];let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
 for(let r=0;r<11;r++)for(let i=0;i<11;i++){const px=56+i*29+(r%2?13:0)+(rnd()-.5)*8,py=198+r*34;
- if(Math.hypot(px-205,py-342)>66&&px<360&&py<556&&(r>0||i%2===0))pins.push({x:px,y:py})}
+ if(px<360&&py<556&&(r>0||i%2===0))pins.push({x:px,y:py})}
 const slots=Array.from({length:config.slotCount},(_,i)=>({x:42+i*27,w:24}));
 const buttons=[
 {id:'bet5',label:'+5',x:20,y:650,w:70,h:44},{id:'bet10',label:'+10',x:100,y:650,w:70,h:44},
@@ -69,15 +69,6 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#8f0f1d';ctx.fillRe
  ctx.fillStyle=board;roundRect(24,128,392,504,24);ctx.fill();
  ctx.strokeStyle='#ffb3c1';ctx.lineWidth=3;roundRect(24,128,392,504,24);ctx.stroke();
  // 中央小转盘
- const wheelColors=['#e5232e','#ffb300','#ec407a','#43a047','#fb8c00','#1e88e5'];
- for(let i=0;i<6;i++){ctx.beginPath();ctx.moveTo(205,342);
-  ctx.arc(205,342,54,i*Math.PI/3+Date.now()/6000,(i+1)*Math.PI/3+Date.now()/6000);ctx.closePath();
-  ctx.fillStyle=wheelColors[i];ctx.fill()}
- ctx.beginPath();ctx.arc(205,342,54,0,Math.PI*2);ctx.lineWidth=7;ctx.strokeStyle='#d9a441';ctx.stroke();
- ctx.beginPath();ctx.arc(205,342,28,0,Math.PI*2);ctx.fillStyle='#fff8e7';ctx.fill();
- ctx.strokeStyle='#e5232e';ctx.lineWidth=4;ctx.stroke();
- ctx.fillStyle='#c8102e';ctx.font='bold 26px sans-serif';ctx.fillText(mult?mult.value+'x':'弹',205,351);
- ctx.fillStyle='#7a1745';ctx.font='bold 13px sans-serif';
  // 彩色钉子（同图标）
  // 钉板两侧挡板
  ctx.strokeStyle='#e75480';ctx.lineWidth=5;ctx.lineCap='round';
@@ -112,6 +103,10 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#8f0f1d';ctx.fillRe
   g.addColorStop(0,'#ffffff');g.addColorStop(.55,'#c7d3df');g.addColorStop(1,'#5f7185');
   ctx.beginPath();ctx.arc(ball.x,ball.y,ball.r,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();
   ctx.strokeStyle='#eaf4ff';ctx.lineWidth=2;ctx.stroke()}
+ if(phase==='add'&&mult){ctx.fillStyle='rgba(231,84,128,.94)';roundRect(130,300,180,92,20);ctx.fill();
+  ctx.strokeStyle='#ffd23f';ctx.lineWidth=4;roundRect(130,300,180,92,20);ctx.stroke();
+  ctx.fillStyle='#fff';ctx.font='bold 42px sans-serif';ctx.fillText(mult.value+'x',220,345);
+  ctx.fillStyle='#ffe08a';ctx.font='bold 17px sans-serif';ctx.fillText('奖励口 '+mult.litSlots+' 个',220,374)}
  if(result&&Date.now()<resultUntil){ctx.fillStyle=result.win?'rgba(200,16,46,.92)':'rgba(40,45,60,.92)';
   roundRect(70,286,300,118,20);ctx.fill();ctx.strokeStyle='#ffd23f';ctx.lineWidth=4;roundRect(70,286,300,118,20);ctx.stroke();
   ctx.fillStyle='#fff';ctx.font='bold 44px sans-serif';ctx.fillText(result.text,220,340);
