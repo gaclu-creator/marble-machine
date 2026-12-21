@@ -36,13 +36,13 @@ function stepBall(dt){if(!ball)return;dt=Math.min(2,Math.max(.5,dt||1));
  if(ball.mode==='arc'){
   ball.speed=Math.max(1.8,ball.speed-0.025*dt);
   ball.angle-=(ball.speed/28)*dt;
-  if(ball.angle<=-Math.PI/2){ball.x=372;ball.y=148;ball.mode='exit';ball.vx=-(1.2+(ball.launchPower||0.5)*7.5);ball.vy=0}
+  if(ball.angle<=-Math.PI/2){ball.x=372;ball.y=148;ball.mode='exit';ball.vx=-(2+(ball.launchPower||0.5)*9);ball.vy=0}
   else{ball.x=372+Math.cos(ball.angle)*28;ball.y=176+Math.sin(ball.angle)*28}
   return}
  if(ball.mode==='exit'){ball.x+=ball.vx*dt;ball.vy+=0.14*dt;ball.y+=ball.vy*dt;
   if(ball.x<352)ball.mode='drop';
   return}
- for(let k=0;k<6;k++){ball.vy+=0.09*dt;ball.vx*=0.9995;ball.vy*=0.9995;ball.x+=ball.vx*dt/6;ball.y+=ball.vy*dt/6;ball.spin=(ball.spin||0)+ball.vx*0.02;
+ for(let k=0;k<6;k++){ball.vy+=0.03*dt;ball.vx*=0.9995;ball.vy*=0.9995;ball.x+=ball.vx*dt/6;ball.y+=ball.vy*dt/6;ball.spin=(ball.spin||0)+ball.vx*0.02;
  if(ball.x<52){ball.x=52;ball.vx=Math.max(1.2,Math.abs(ball.vx)*0.86)}
  if(ball.x>362&&ball.y>180){ball.x=362;ball.vx=-Math.abs(ball.vx)*0.86}
  if(ball.y<158){ball.y=158;ball.vy=Math.abs(ball.vy)*0.55}
