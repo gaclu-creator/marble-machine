@@ -1,5 +1,7 @@
 const config=require('./config.js');const bgData=require('./bg.js');const bgImg=wx.createImage();let bgReady=false;bgImg.onload=()=>bgReady=true;bgImg.src=bgData;
 const canvas=wx.createCanvas(),ctx=canvas.getContext('2d');
+const info=wx.getSystemInfoSync(),dpr=info.pixelRatio||1;
+canvas.width=info.windowWidth*dpr;canvas.height=info.windowHeight*dpr;
 const W=canvas.width,H=canvas.height,scale=Math.min(W/440,H/760);
 const ox=(W-440*scale)/2,oy=(H-760*scale)/2;
 let balance=config.startBalance,bet=config.minBet,phase='bet',mult=null,lit=new Set(),ball=null,power=0,charging=false;
@@ -131,7 +133,7 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#8f0f1d';ctx.fillRe
  if(charging){ctx.fillStyle='#c8102e';ctx.font='bold 14px sans-serif';ctx.fillText('松开发射，滑出按钮取消',220,642)}
 }
 let lastTs=0,acc=0;function loop(ts){if(lastTs)acc+=Math.min(50,ts-lastTs);lastTs=ts||0;while(acc>=16.667){stepBall(1);acc-=16.667}draw();requestAnimationFrame(loop)}
-function hit(t){const p={x:(t.clientX-ox)/scale,y:(t.clientY-oy)/scale};
+function hit(t){const p={x:(t.clientX*dpr-ox)/scale,y:(t.clientY*dpr-oy)/scale};
  return buttons.find(b=>p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h)}
 wx.onTouchStart(e=>{const b=hit(e.touches[0]);if(!b)return;
  if(b.id==='launch'&&phase==='add'){charging=true;power=0;powerDir=1;chargeTouch=e.touches[0].identifier}
