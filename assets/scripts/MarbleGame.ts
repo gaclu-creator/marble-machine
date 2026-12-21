@@ -297,7 +297,7 @@ export class MarbleGame extends Component {
     for (let i = 0; i < CONFIG.slotCount; i++) {
       const sx = 34 + i * 35.2, on = this.lit.has(i) && revealed, cx = sx + 16;
       this.rr(sx + (on ? -1 : 1), on ? 560 : 566, 32 + (on ? 2 : -2), on ? 52 : 44, 12, C(CANDY[i]), on ? C('#ffffff') : C('#ffffff', 230), on ? 4 : 2);
-      if (!on) this.rr(sx + 1, 566, 30, 44, 12, C('#5a2846', 71));
+      if (!on) this.rr(sx + 1, 566, 30, 44, 12, C('#5a2846', 150));
       this.text(on ? this.mult!.value + 'x' : '★', cx, 592, 13, C('#ffffff'));
     }
 
@@ -312,9 +312,9 @@ export class MarbleGame extends Component {
       g.lineTo(X(356), Y(176 - r));
       g.stroke();
     };
-    rail(20, C('#ffe3ee'), 22);
-    rail(9, C('#e75480'), 3);
-    rail(31, C('#e75480'), 3);
+    rail(20, C('#ffe3ee'), 18);
+    rail(11, C('#e75480'), 2);
+    rail(29, C('#e75480'), 2);
 
     // 蓄力条
     if (this.charging) {
