@@ -274,9 +274,9 @@ export class MarbleGame extends Component {
     const revealed = this.mult !== null && now - this.multAt >= 1200;
 
     // 背景铺满设计分辨率（SHOW_ALL 下任何屏幕等比不变形）
-    g.fillColor = C('#ffd9e8');
+    g.fillColor = C('#ffd9e8',0);
     g.rect(-360, -640, 720, 1280); g.fill();
-    this.rr(0, 0, 440, 760, 0, C('#ffe9f2'));
+    this.rr(0, 0, 440, 760, 0, C('#ffe9f2',0));
     [[60,40,38],[120,24,28],[360,36,42],[410,70,30],[40,720,44],[400,730,48],[220,750,36]].forEach(c=>this.circle(c[0],c[1],c[2],C('#ffffff',120)));
     [[90,90],[330,100],[60,640],[390,630]].forEach(c=>this.text('✦',c[0],c[1],20,C('#ffd23f')));
 
