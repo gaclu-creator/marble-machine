@@ -42,13 +42,13 @@ function stepBall(dt){if(!ball)return;dt=Math.min(2,Math.max(.5,dt||1));
  if(ball.mode==='exit'){ball.x+=ball.vx*dt;ball.vy+=0.14*dt;ball.y+=ball.vy*dt;
   if(ball.x<352)ball.mode='drop';
   return}
- for(let k=0;k<3;k++){ball.vy+=0.22*dt;ball.x+=ball.vx*dt/3;ball.y+=ball.vy*dt/3;
- if(ball.x<40){ball.x=40;ball.vx=Math.abs(ball.vx)*0.82}
- if(ball.x>368&&ball.y>132){ball.x=368;ball.vx=-Math.abs(ball.vx)*0.82}
+ for(let k=0;k<6;k++){ball.vy+=0.09*dt;ball.vx*=0.9995;ball.vy*=0.9995;ball.x+=ball.vx*dt/6;ball.y+=ball.vy*dt/6;ball.spin=(ball.spin||0)+ball.vx*0.02;
+ if(ball.x<48){ball.x=48;ball.vx=Math.abs(ball.vx)*0.86}
+ if(ball.x>362&&ball.y>180){ball.x=362;ball.vx=-Math.abs(ball.vx)*0.86}
  if(ball.y<42){ball.y=42;ball.vy=Math.abs(ball.vy)*0.8}
  for(const p of pins){const dx=ball.x-p.x,dy=ball.y-p.y,d=Math.hypot(dx,dy);
   if(d<12&&d>0){const nx=dx/d,ny=dy/d,dot=ball.vx*nx+ball.vy*ny;
-   if(dot<0){ball.vx-=1.75*dot*nx;ball.vy-=1.75*dot*ny;ball.vx+=(Math.random()-0.5)*0.35}
+   if(dot<0){ball.vx-=1.88*dot*nx;ball.vy-=1.88*dot*ny;const tx=-ny,ty=nx,tan=ball.vx*tx+ball.vy*ty;ball.vx-=tan*0.06*tx;ball.vy-=tan*0.06*ty;ball.vx+=(Math.random()-0.5)*0.12}
    ball.x=p.x+nx*12;ball.y=p.y+ny*12}}}
  ball.still=(Math.hypot(ball.vx,ball.vy)<0.8)?(ball.still||0)+1:0;
  if(ball.still>35){ball.vx+=(ball.x<196?-1.4:1.4);ball.vy=Math.max(ball.vy,1.2);ball.still=0}
@@ -103,7 +103,7 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#8f0f1d';ctx.fillRe
   g.addColorStop(0,'#ffffff');g.addColorStop(.55,'#c7d3df');g.addColorStop(1,'#5f7185');
   ctx.beginPath();ctx.arc(ball.x,ball.y,ball.r,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();
   ctx.strokeStyle='#eaf4ff';ctx.lineWidth=2;ctx.stroke()}
- if(phase==='add'&&mult){const t=Math.min(1,(Date.now()-multAt)/350),sc=0.6+0.4*(1-Math.pow(1-t,3))+(t<1?Math.sin(t*Math.PI)*0.12:0);
+ if(phase==='add'&&mult&&Date.now()-multAt<2200){const t=Math.min(1,(Date.now()-multAt)/350),sc=0.6+0.4*(1-Math.pow(1-t,3))+(t<1?Math.sin(t*Math.PI)*0.12:0);
   ctx.save();ctx.translate(220,346);ctx.scale(sc,sc);ctx.translate(-220,-346);
   ctx.fillStyle='rgba(231,84,128,.94)';roundRect(130,300,180,92,20);ctx.fill();
   ctx.strokeStyle='#ffd23f';ctx.lineWidth=4;roundRect(130,300,180,92,20);ctx.stroke();
