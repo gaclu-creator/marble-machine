@@ -1,5 +1,4 @@
-const config=require('./config.js');const bgData=require('./bg.js');
-const bgImg=wx.createImage();let bgReady=false;bgImg.onload=()=>bgReady=true;bgImg.src=bgData;
+const config=require('./config.js');const bgData=require('./bg.js');const bgImg=wx.createImage();let bgReady=false;bgImg.onload=()=>bgReady=true;bgImg.src=bgData;
 const canvas=wx.createCanvas(),ctx=canvas.getContext('2d');
 const W=canvas.width,H=canvas.height,scale=Math.min(W/440,H/760);
 const ox=(W-440*scale)/2,oy=(H-760*scale)/2;
@@ -83,13 +82,14 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#8f0f1d';ctx.fillRe
  pins.forEach((p,i)=>{ctx.beginPath();ctx.arc(p.x,p.y,4,0,Math.PI*2);
   ctx.fillStyle=pinColors[i%4];ctx.fill();ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=2;ctx.stroke();
   ctx.beginPath();ctx.arc(p.x-1,p.y-1,1.5,0,Math.PI*2);ctx.fillStyle='rgba(255,255,255,.9)';ctx.fill()});
+ const candy=['#ff5a7a','#ff9f43','#ffd23f','#6bcb77','#4d96ff','#9b5de5','#ff5a7a','#ff9f43','#ffd23f','#6bcb77'];
  slots.forEach((s,i)=>{let on=lit.has(i),cx=s.x+s.w/2;
-  ctx.fillStyle=on?'#e5232e':'#ffb3c1';ctx.strokeStyle='#c8102e';ctx.lineWidth=1.5;
-  ctx.beginPath();ctx.moveTo(cx-12,606);ctx.quadraticCurveTo(cx-13,578,cx-6,586);
-  ctx.quadraticCurveTo(cx-3,572,cx,586);ctx.quadraticCurveTo(cx+3,572,cx+6,586);
-  ctx.quadraticCurveTo(cx+13,578,cx+12,606);ctx.closePath();ctx.fill();ctx.stroke();
-  ctx.fillStyle=on?'#fff':'#7a0c2e';ctx.font='bold 12px sans-serif';
-  ctx.fillText(on?mult.value+'x':'★',cx,602)});
+  if(on){ctx.shadowColor=candy[i];ctx.shadowBlur=18}
+  const g=ctx.createLinearGradient(cx,566,cx,612);g.addColorStop(0,'#ffffff');g.addColorStop(.25,candy[i]);g.addColorStop(1,candy[i]);
+  ctx.fillStyle=g;ctx.strokeStyle=on?'#ffd23f':'rgba(255,255,255,.9)';ctx.lineWidth=on?3:2;
+  roundRect(s.x+1,566,s.w-2,44,12);ctx.fill();ctx.stroke();ctx.shadowBlur=0;
+  ctx.beginPath();ctx.ellipse(cx-6,578,7,4,-.5,0,Math.PI*2);ctx.fillStyle='rgba(255,255,255,.75)';ctx.fill();
+  ctx.fillStyle='#fff';ctx.font='bold 13px sans-serif';ctx.fillText(on?mult.value+'x':'★',cx,600)});
  // 外圈发射轨道：双金属轨沿盘面右缘上行，顶部圆弧转向
  function railPath(r){ctx.beginPath();ctx.moveTo(372+r,618);ctx.lineTo(372+r,176);ctx.arc(372,176,r,0,-Math.PI/2,true);ctx.lineTo(356,176-r)}
  ctx.lineCap='round';
