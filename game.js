@@ -85,12 +85,12 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#8f0f1d';ctx.fillRe
   ctx.fillStyle=on?'#fff':'#c9a86a';ctx.font='bold 14px sans-serif';
   ctx.fillText(on?mult.value+'x':'★',s.x+s.w/2,598)});
  // 右侧发射导管（盘面内）
- ctx.fillStyle='rgba(255,255,255,.55)';roundRect(382,142,24,476,12);ctx.fill();
- ctx.strokeStyle='#c8102e';ctx.lineWidth=3;roundRect(382,142,24,476,12);ctx.stroke();
- ctx.beginPath();ctx.arc(362,184,32,-Math.PI/2,0);ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=24;ctx.stroke();
- ctx.beginPath();ctx.arc(362,184,44,-Math.PI/2,0);ctx.strokeStyle='#c8102e';ctx.lineWidth=3;ctx.stroke();
- ctx.beginPath();ctx.arc(362,184,20,-Math.PI/2,0);ctx.stroke();
- ctx.fillStyle='#c8102e';ctx.font='bold 12px sans-serif';ctx.fillText('发',394,205);ctx.fillText('射',394,606);
+ // 一条完整导管：右侧直管 + 顶部四分之一圆弧弯头，同一路径描边
+ function tubePath(){ctx.beginPath();ctx.moveTo(394,618);ctx.lineTo(394,184);ctx.arc(362,184,32,0,-Math.PI/2,true);ctx.lineTo(338,152)}
+ ctx.lineCap='round';tubePath();ctx.strokeStyle='#c8102e';ctx.lineWidth=30;ctx.stroke();
+ tubePath();ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=24;ctx.stroke();
+ tubePath();ctx.strokeStyle='rgba(200,16,46,.35)';ctx.lineWidth=2;ctx.setLineDash([6,7]);ctx.stroke();ctx.setLineDash([]);
+ ctx.fillStyle='#c8102e';ctx.font='bold 12px sans-serif';ctx.fillText('发',394,230);ctx.fillText('射',394,606);
  if(charging){power+=powerDir*0.016;if(power>=1){power=1;powerDir=-1}if(power<=0){power=0;powerDir=1}
   ctx.fillStyle='rgba(122,12,46,.85)';roundRect(34,150,20,400,9);ctx.fill();
   let pg=ctx.createLinearGradient(0,550,0,150);pg.addColorStop(0,'#37d67a');pg.addColorStop(.6,'#ffd23f');pg.addColorStop(1,'#ff4747');
