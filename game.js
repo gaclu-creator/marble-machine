@@ -22,7 +22,7 @@ function startRound(){if(phase!=='bet')return;if(balance<bet){msg='弹珠不够�
  while(lit.size<mult.litSlots)lit.add(Math.floor(Math.random()*config.slotCount));
  phase='add';multAt=Date.now();msg='本局 '+mult.value+'x，金色加投、减投1可退，再发射'}
 function fire(){if(phase!=='add')return;phase='fly';chargeTouch=null;
- ball={x:400,y:600,vx:0,vy:-(8.5+Math.pow(power,1.35)*5.5),r:11,mode:'channel'};power=0}
+ ball={x:400,y:600,launchPower:power,vx:0,vy:-(8.5+Math.pow(power,1.35)*5.5),r:11,mode:'channel'};power=0}
 function settle(){const idx=Math.max(0,Math.min(11,Math.floor((ball.x-34)/29.33)));
  if(lit.has(idx)){const win=bet*mult.value;balance+=win;msg='进奖励口！出珠 '+win+' 颗';result={win:true,text:'中奖！',sub:'出珠 '+win+' 颗'}}
  else{msg='没进奖励口，本局投入输掉';result={win:false,text:'没中奖',sub:'投入 '+bet+' 颗输掉'}}
@@ -36,7 +36,7 @@ function stepBall(dt){if(!ball)return;dt=Math.min(2,Math.max(.5,dt||1));
  if(ball.mode==='arc'){
   ball.speed=Math.max(1.8,ball.speed-0.025*dt);
   ball.angle-=(ball.speed/28)*dt;
-  if(ball.angle<=-Math.PI/2){ball.x=372;ball.y=148;ball.mode='exit';ball.vx=-Math.max(2.2,ball.speed);ball.vy=0}
+  if(ball.angle<=-Math.PI/2){ball.x=372;ball.y=148;ball.mode='exit';ball.vx=-(1.2+(ball.launchPower||0.5)*7.5);ball.vy=0}
   else{ball.x=372+Math.cos(ball.angle)*28;ball.y=176+Math.sin(ball.angle)*28}
   return}
  if(ball.mode==='exit'){ball.x+=ball.vx*dt;ball.vy+=0.14*dt;ball.y+=ball.vy*dt;
