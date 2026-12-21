@@ -8,7 +8,7 @@ let msg='先投入弹珠开局，最低5颗';let powerDir=1,chargeTouch=null,res
 const pins=[];let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
 for(let r=0;r<9;r++)for(let i=0;i<9;i++){const px=60+i*38+(r%2?19:0)+(rnd()-.5)*6,py=202+r*42;
  if(px<360&&py<556)pins.push({x:px,y:py})}
-const slots=Array.from({length:config.slotCount},(_,i)=>({x:34+i*29.33,w:27}));
+const slots=Array.from({length:config.slotCount},(_,i)=>({x:34+i*35.2,w:32}));
 const buttons=[
 {id:'bet1',label:'+1',x:20,y:650,w:70,h:44},{id:'bet5',label:'+5',x:100,y:650,w:70,h:44},
 {id:'bet10',label:'+10',x:180,y:650,w:70,h:44},{id:'bet20',label:'+20',x:260,y:650,w:70,h:44},
@@ -23,7 +23,7 @@ function startRound(){if(phase!=='bet')return;if(balance<bet){msg='弹珠不够�
  phase='add';multAt=Date.now();msg='本局 '+mult.value+'x，金色加投、减投1可退，再发射'}
 function fire(){if(phase!=='add')return;phase='fly';chargeTouch=null;
  ball={x:400,y:600,launchPower:power,vx:0,vy:-(8.5+Math.pow(power,1.35)*5.5),r:10,mode:'channel'};power=0}
-function settle(){const idx=Math.max(0,Math.min(11,Math.floor((ball.x-34)/29.33)));
+function settle(){const idx=Math.max(0,Math.min(9,Math.floor((ball.x-34)/35.2)));
  if(lit.has(idx)){const win=bet*mult.value;balance+=win;msg='进奖励口！出珠 '+win+' 颗';result={win:true,text:'中奖！',sub:'出珠 '+win+' 颗'}}
  else{msg='没进奖励口，本局投入输掉';result={win:false,text:'没中奖',sub:'投入 '+bet+' 颗输掉'}}
  resultUntil=Date.now()+2200;
