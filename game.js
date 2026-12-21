@@ -16,7 +16,7 @@ function addBet(step){const next=Math.min(config.maxBet,bet+step),add=next-bet;
 function startRound(){if(phase!=='bet')return;if(balance<bet){msg='弹珠不够，看广告补珠';return}
  balance-=bet;mult=config.multipliers[Math.floor(Math.random()*config.multipliers.length)];lit=new Set();
  while(lit.size<mult.litSlots)lit.add(Math.floor(Math.random()*config.slotCount));
- phase='add';msg='本局 '+mult.value+'x，亮口 '+mult.litSlots+' 个，可加投后发射'}
+ phase='add';msg='本局 '+mult.value+'x，点下方金色按钮加投，再发射'}
 function fire(){if(phase!=='add')return;phase='fly';chargeTouch=null;
  ball={x:394,y:600,vx:0,vy:-(9+power*6),r:10,mode:'channel'};power=0}
 function settle(){const idx=Math.max(0,Math.min(11,Math.floor((ball.x-30)/28.5)));
@@ -89,16 +89,17 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#8f0f1d';ctx.fillRe
   g.addColorStop(0,'#ffffff');g.addColorStop(.55,'#c7d3df');g.addColorStop(1,'#5f7185');
   ctx.beginPath();ctx.arc(ball.x,ball.y,ball.r,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();
   ctx.strokeStyle='#eaf4ff';ctx.lineWidth=2;ctx.stroke()}
- for(const b of buttons){const disabled=(b.id==='start'&&phase!=='bet')||(b.id==='launch'&&phase!=='add')||(b.id.startsWith('bet')&&phase==='fly');
+ for(const b of buttons){const disabled=(b.id==='start'&&phase!=='bet')||(b.id==='launch'&&phase!=='add')||(b.id.startsWith('bet')&&phase==='fly')||(b.id==='reset'&&phase!=='bet');
   let g=ctx.createLinearGradient(0,b.y,0,b.y+b.h);
   if(disabled){g.addColorStop(0,'#9aa3ad');g.addColorStop(1,'#6b7280')}
   else if(b.id==='launch'){g.addColorStop(0,'#ff5a4e');g.addColorStop(1,'#c8102e')}
   else if(b.id==='start'){g.addColorStop(0,'#ffe08a');g.addColorStop(1,'#f2a93b')}
+  else if(b.id.startsWith('bet')&&phase==='add'){g.addColorStop(0,'#ffe082');g.addColorStop(1,'#fb8c00')}
   else{g.addColorStop(0,'#42a5f5');g.addColorStop(1,'#1565c0')}
   ctx.fillStyle=g;roundRect(b.x,b.y,b.w,b.h,13);ctx.fill();
   ctx.strokeStyle='#fff';ctx.lineWidth=2;roundRect(b.x,b.y,b.w,b.h,13);ctx.stroke();
   ctx.fillStyle=disabled?'#e5e7eb':'#fff';ctx.font='bold 16px sans-serif';
-  ctx.fillText(b.label,b.x+b.w/2,b.y+b.h/2+6)}
+  ctx.fillText(b.id.startsWith('bet')&&phase==='add'?'加投'+b.label:b.label,b.x+b.w/2,b.y+b.h/2+6)}
  if(charging){ctx.fillStyle='#c8102e';ctx.font='bold 14px sans-serif';ctx.fillText('松开发射，滑出按钮取消',220,642)}
 }
 function loop(){stepBall();draw();requestAnimationFrame(loop)}
