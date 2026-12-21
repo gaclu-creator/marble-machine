@@ -3,7 +3,7 @@ const canvas=wx.createCanvas(),ctx=canvas.getContext('2d');
 const W=canvas.width,H=canvas.height,scale=Math.min(W/440,H/760);
 const ox=(W-440*scale)/2,oy=(H-760*scale)/2;
 let balance=config.startBalance,bet=config.minBet,phase='bet',mult=null,lit=new Set(),ball=null,power=0,charging=false;
-let msg='先投入弹珠开局，最低5颗';
+let msg='先投入弹珠开局，最低5颗';let powerDir=1,chargeTouch=null;
 const pins=[];for(let r=0;r<9;r++)for(let i=0;i<9;i++)pins.push({x:55+i*41+(r%2?20:0),y:150+r*43});
 const slots=Array.from({length:config.slotCount},(_,i)=>({x:28+i*34.5,w:31}));
 const buttons=[
@@ -17,7 +17,7 @@ function startRound(){if(phase!=='bet')return;if(balance<bet){msg='弹珠不够�
  balance-=bet;mult=config.multipliers[Math.floor(Math.random()*config.multipliers.length)];lit=new Set();
  while(lit.size<mult.litSlots)lit.add(Math.floor(Math.random()*config.slotCount));
  phase='add';msg='本局 '+mult.value+'x，亮口 '+mult.litSlots+' 个，可加投后发射'}
-function fire(){if(phase!=='add')return;phase='fly';
+function fire(){if(phase!=='add')return;phase='fly';chargeTouch=null;
  ball={x:405,y:560,vx:-(2+power*4),vy:-(11+power*9),r:10};power=0}
 function settle(){const idx=Math.max(0,Math.min(11,Math.floor((ball.x-20)/34.5)));
  if(lit.has(idx)){const win=bet*mult.value;balance+=win;msg='进奖励口！出珠 '+win+' 颗'}
@@ -32,31 +32,77 @@ function stepBall(){if(!ball)return;for(let k=0;k<3;k++){ball.vy+=0.16;ball.x+=b
    if(dot<0){ball.vx-=1.75*dot*nx;ball.vy-=1.75*dot*ny;ball.vx+=(Math.random()-0.5)*0.35}
    ball.x=p.x+nx*15;ball.y=p.y+ny*15}}}
  if(ball.y>580)settle()}
-function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#17202b';ctx.fillRect(0,0,W,H);
+function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#120d1f';ctx.fillRect(0,0,W,H);
  ctx.translate(ox,oy);ctx.scale(scale,scale);
- ctx.fillStyle='#1d3a5f';ctx.fillRect(8,8,424,744);
- ctx.strokeStyle='#d8a84e';ctx.lineWidth=4;ctx.strokeRect(8,8,424,744);
- ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='bold 34px sans-serif';ctx.fillText('弹珠机',220,48);
- ctx.font='18px sans-serif';ctx.fillText('弹珠 '+balance+'   投入 '+bet+'   倍数 '+(mult?mult.value+'x':'?'),220,80);
- ctx.fillStyle='#ffe08a';ctx.font='17px sans-serif';ctx.fillText(msg,220,108);
- for(const p of pins){ctx.beginPath();ctx.arc(p.x,p.y,5,0,Math.PI*2);ctx.fillStyle='#d9e6f2';ctx.fill()}
- slots.forEach((s,i)=>{ctx.fillStyle=lit.has(i)?'#ffd23f':'#3b5878';ctx.fillRect(s.x,565,s.w,58);
-  if(lit.has(i)){ctx.fillStyle='#222';ctx.font='bold 15px sans-serif';ctx.fillText(mult.value+'x',s.x+s.w/2,600)}});
- ctx.fillStyle='#8a5a2b';ctx.fillRect(392,110,18,455);
- if(charging){power=Math.min(1,power+0.018);ctx.fillStyle='#ff7043';ctx.fillRect(20,120,18,430*power)}
- if(ball){ctx.beginPath();ctx.arc(ball.x,ball.y,ball.r,0,Math.PI*2);ctx.fillStyle='#e8eef5';ctx.fill();
-  ctx.strokeStyle='#7d8a99';ctx.stroke()}
+ let bg=ctx.createLinearGradient(0,0,0,760);bg.addColorStop(0,'#fff3d6');bg.addColorStop(.38,'#ffd6e7');bg.addColorStop(.72,'#bfe7ff');bg.addColorStop(1,'#7ec8f7');
+ ctx.fillStyle=bg;roundRect(4,4,432,752,24);ctx.fill();
+ ctx.strokeStyle='#d92323';ctx.lineWidth=7;roundRect(8,8,424,744,20);ctx.stroke();
+ for(let i=0;i<18;i++){ctx.beginPath();ctx.arc(28+i*22.5,24,5,0,Math.PI*2);
+  ctx.fillStyle=(i+Math.floor(Date.now()/300))%3===0?'#ff2d55':((i+Math.floor(Date.now()/300))%3===1?'#ffd23f':'#00c2ff');ctx.fill()}
+ ctx.textAlign='center';ctx.fillStyle='#fff';ctx.font='bold 38px sans-serif';
+ ctx.shadowColor='#ff2d55';ctx.fillStyle='#d92323';ctx.shadowBlur=14;ctx.fillText('弹 珠 机',220,66);ctx.shadowBlur=0;
+ ctx.fillStyle='rgba(120,0,40,.88)';roundRect(28,78,384,58,14);ctx.fill();ctx.strokeStyle='#ffd23f';ctx.lineWidth=2;roundRect(28,78,384,58,14);ctx.stroke();
+ ctx.fillStyle='#ffe08a';ctx.font='bold 19px sans-serif';
+ ctx.fillText('弹珠 '+balance+'    投入 '+bet+'    倍数 '+(mult?mult.value+'x':'?'),220,102);
+ ctx.fillStyle='#fff';ctx.font='16px sans-serif';ctx.fillText(msg,220,126);
+ let board=ctx.createRadialGradient(220,380,40,220,380,360);board.addColorStop(0,'#fffbe8');board.addColorStop(.55,'#ffe3f1');board.addColorStop(1,'#a8dcff');
+ ctx.fillStyle=board;roundRect(18,138,404,492,18);ctx.fill();
+ ctx.save();ctx.beginPath();roundRect(18,138,404,492,18);ctx.clip();
+ for(let i=0;i<24;i++){ctx.save();ctx.translate(220,365);ctx.rotate(i*Math.PI/12+Date.now()/9000);
+  ctx.fillStyle=i%2?'rgba(255,45,85,.10)':'rgba(0,194,255,.10)';ctx.fillRect(0,-8,330,16);ctx.restore()}
+ ctx.beginPath();ctx.arc(220,365,88,0,Math.PI*2);ctx.fillStyle='rgba(255,255,255,.72)';ctx.fill();
+ ctx.lineWidth=8;ctx.strokeStyle='#ff2d55';ctx.stroke();
+ ctx.beginPath();ctx.arc(220,365,68,0,Math.PI*2);ctx.strokeStyle='#ffd23f';ctx.lineWidth=6;ctx.stroke();
+ ctx.fillStyle='#d92323';ctx.font='bold 42px sans-serif';ctx.fillText(mult?mult.value+'x':'弹',220,382);
+ ctx.fillStyle='#7a1745';ctx.font='bold 16px sans-serif';ctx.fillText(mult?'奖励口 '+mult.litSlots+' 个':'幸运转盘',220,410);
+ for(let i=0;i<12;i++){let a=i*Math.PI/6+Date.now()/2500;ctx.beginPath();
+  ctx.arc(220+Math.cos(a)*104,365+Math.sin(a)*104,7,0,Math.PI*2);
+  ctx.fillStyle=i%2?'#ffd23f':'#00c2ff';ctx.fill()}
+ ctx.restore();
+ ctx.strokeStyle='#d92323';ctx.lineWidth=2;roundRect(18,138,404,492,18);ctx.stroke();
+ for(const p of pins){ctx.beginPath();ctx.arc(p.x,p.y,6,0,Math.PI*2);
+  let g=ctx.createRadialGradient(p.x-2,p.y-2,1,p.x,p.y,7);g.addColorStop(0,'#fff');g.addColorStop(1,'#5b7fa6');
+  ctx.fillStyle=g;ctx.fill()}
+ slots.forEach((s,i)=>{let litSlot=lit.has(i);
+  ctx.fillStyle=litSlot?'#ff2d55':'#fff7e6';roundRect(s.x,565,s.w,58,7);ctx.fill();
+  ctx.strokeStyle=litSlot?'#ffd23f':'#d92323';ctx.lineWidth=2;roundRect(s.x,565,s.w,58,7);ctx.stroke();
+  ctx.fillStyle=litSlot?'#fff':'#b08a5a';ctx.font='bold 15px sans-serif';
+  ctx.fillText(litSlot?mult.value+'x':'·',s.x+s.w/2,600)});
+ ctx.fillStyle='#7a4a21';roundRect(392,150,20,415,9);ctx.fill();
+ ctx.fillStyle='#c98a45';roundRect(396,150,5,415,3);ctx.fill();
+ if(charging){power+=powerDir*0.016;if(power>=1){power=1;powerDir=-1}if(power<=0){power=0;powerDir=1}
+  ctx.fillStyle='rgba(0,0,0,.55)';roundRect(24,150,24,415,10);ctx.fill();
+  let pg=ctx.createLinearGradient(0,565,0,150);pg.addColorStop(0,'#37d67a');pg.addColorStop(.6,'#ffd23f');pg.addColorStop(1,'#ff4747');
+  ctx.fillStyle=pg;roundRect(28,565-407*power,16,407*power,8);ctx.fill();
+  ctx.fillStyle='#fff';ctx.font='bold 14px sans-serif';ctx.fillText(Math.round(power*100)+'%',36,142)}
+ if(ball){let g=ctx.createRadialGradient(ball.x-4,ball.y-4,2,ball.x,ball.y,13);
+  g.addColorStop(0,'#ffffff');g.addColorStop(.55,'#c7d3df');g.addColorStop(1,'#5f7185');
+  ctx.beginPath();ctx.arc(ball.x,ball.y,ball.r,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();
+  ctx.strokeStyle='#eaf4ff';ctx.lineWidth=2;ctx.stroke()}
  for(const b of buttons){const disabled=(b.id==='start'&&phase!=='bet')||(b.id==='launch'&&phase!=='add')||(b.id.startsWith('bet')&&phase==='fly');
-  ctx.fillStyle=disabled?'#6b7280':'#f2b84b';ctx.fillRect(b.x,b.y,b.w,b.h);
-  ctx.fillStyle='#222';ctx.font='bold 16px sans-serif';ctx.fillText(b.label,b.x+b.w/2,b.y+b.h/2+6)}}
+  let g=ctx.createLinearGradient(0,b.y,0,b.y+b.h);
+  if(disabled){g.addColorStop(0,'#5b6472');g.addColorStop(1,'#343b47')}
+  else if(b.id==='launch'){g.addColorStop(0,'#ff7a59');g.addColorStop(1,'#d63c2f')}
+  else if(b.id==='start'){g.addColorStop(0,'#ffe08a');g.addColorStop(1,'#f2a93b')}
+  else{g.addColorStop(0,'#4fc3f7');g.addColorStop(1,'#1976d2')}
+  ctx.fillStyle=g;roundRect(b.x,b.y,b.w,b.h,13);ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.65)';ctx.lineWidth=2;roundRect(b.x,b.y,b.w,b.h,13);ctx.stroke();
+  ctx.fillStyle=disabled?'#aab3bf':'#fff';ctx.font='bold 16px sans-serif';
+  ctx.fillText(b.label,b.x+b.w/2,b.y+b.h/2+6)}
+ if(charging){ctx.fillStyle='#fff';ctx.font='15px sans-serif';ctx.fillText('松开发射，滑出按钮取消',220,640)}
+}
 function loop(){stepBall();draw();requestAnimationFrame(loop)}
 function hit(t){const p={x:(t.clientX-ox)/scale,y:(t.clientY-oy)/scale};
  return buttons.find(b=>p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h)}
 wx.onTouchStart(e=>{const b=hit(e.touches[0]);if(!b)return;
- if(b.id==='launch'&&phase==='add'){charging=true;power=0}
+ if(b.id==='launch'&&phase==='add'){charging=true;power=0;powerDir=1;chargeTouch=e.touches[0].identifier}
  else if(b.id==='start')startRound();
  else if(b.id==='ad'){balance+=config.adReward;msg='广告占位，补珠 '+config.adReward+' 颗'}
  else if(b.id==='reset'&&phase==='bet')bet=config.minBet;
  else if(b.id.startsWith('bet')&&phase!=='fly')addBet(Number(b.id.slice(3)))});
+wx.onTouchMove(e=>{if(!charging)return;const t=[...e.touches].find(v=>v.identifier===chargeTouch)||e.touches[0];
+ const b=hit(t);if(!b||b.id!=='launch'){charging=false;chargeTouch=null;power=0;msg='已取消发射，可重新蓄力'}});
+wx.onTouchCancel(()=>{charging=false;chargeTouch=null;power=0});
 wx.onTouchEnd(()=>{if(charging){charging=false;fire()}});
 loop();
