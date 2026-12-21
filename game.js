@@ -19,7 +19,7 @@ function startRound(){if(phase!=='bet')return;if(balance<bet){msg='弹珠不够�
  while(lit.size<mult.litSlots)lit.add(Math.floor(Math.random()*config.slotCount));
  phase='add';msg='本局 '+mult.value+'x，金色加投、减投5可退，再发射'}
 function fire(){if(phase!=='add')return;phase='fly';chargeTouch=null;
- ball={x:394,y:600,vx:0,vy:-(8.5+Math.pow(power,1.35)*5.5),r:10,mode:'channel'};power=0}
+ ball={x:394,y:600,vx:0,vy:-(8.5+Math.pow(power,1.35)*5.5),r:8,mode:'channel'};power=0}
 function settle(){const idx=Math.max(0,Math.min(11,Math.floor((ball.x-30)/28.5)));
  if(lit.has(idx)){const win=bet*mult.value;balance+=win;msg='进奖励口！出珠 '+win+' 颗';result={win:true,text:'中奖！',sub:'出珠 '+win+' 颗'}}
  else{msg='没进奖励口，本局投入输掉';result={win:false,text:'没中奖',sub:'投入 '+bet+' 颗输掉'}}
@@ -39,14 +39,16 @@ function stepBall(dt){if(!ball)return;dt=Math.min(2,Math.max(.5,dt||1));
  if(ball.mode==='exit'){ball.x+=ball.vx*dt;ball.vy+=0.14*dt;ball.y+=ball.vy*dt;
   if(ball.x<340)ball.mode='drop';
   return}
- for(let k=0;k<3;k++){ball.vy+=0.16*dt;ball.x+=ball.vx*dt/3;ball.y+=ball.vy*dt/3;
+ for(let k=0;k<3;k++){ball.vy+=0.22*dt;ball.x+=ball.vx*dt/3;ball.y+=ball.vy*dt/3;
  if(ball.x<40){ball.x=40;ball.vx=Math.abs(ball.vx)*0.82}
  if(ball.x>368&&ball.y>132){ball.x=368;ball.vx=-Math.abs(ball.vx)*0.82}
  if(ball.y<42){ball.y=42;ball.vy=Math.abs(ball.vy)*0.8}
  for(const p of pins){const dx=ball.x-p.x,dy=ball.y-p.y,d=Math.hypot(dx,dy);
-  if(d<15&&d>0){const nx=dx/d,ny=dy/d,dot=ball.vx*nx+ball.vy*ny;
+  if(d<12&&d>0){const nx=dx/d,ny=dy/d,dot=ball.vx*nx+ball.vy*ny;
    if(dot<0){ball.vx-=1.75*dot*nx;ball.vy-=1.75*dot*ny;ball.vx+=(Math.random()-0.5)*0.35}
-   ball.x=p.x+nx*15;ball.y=p.y+ny*15}}}
+   ball.x=p.x+nx*12;ball.y=p.y+ny*12}}}
+ ball.still=(Math.hypot(ball.vx,ball.vy)<0.8)?(ball.still||0)+1:0;
+ if(ball.still>35){ball.vx+=(ball.x<196?-1.4:1.4);ball.vy=Math.max(ball.vy,1.2);ball.still=0}
  if(ball.y>580)settle()}
 function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
 function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#8f0f1d';ctx.fillRect(0,0,W,H);
