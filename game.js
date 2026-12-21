@@ -6,7 +6,7 @@ const ox=(W-440*scale)/2,oy=(H-760*scale)/2;
 let balance=config.startBalance,bet=config.minBet,phase='bet',mult=null,lit=new Set(),ball=null,power=0,charging=false;
 let msg='先投入弹珠开局，最低5颗';let powerDir=1,chargeTouch=null,result=null,resultUntil=0,multAt=0;
 const pins=[];let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
-for(let r=0;r<9;r++)for(let i=0;i<9;i++){const px=62+i*36+(r%2?18:0)+(rnd()-.5)*6,py=202+r*40;
+for(let r=0;r<9;r++)for(let i=0;i<9;i++){const px=60+i*38+(r%2?19:0)+(rnd()-.5)*6,py=202+r*42;
  if(px<360&&py<556&&(r>0||i%2===0))pins.push({x:px,y:py})}
 const slots=Array.from({length:config.slotCount},(_,i)=>({x:42+i*27,w:24}));
 const buttons=[
@@ -45,7 +45,7 @@ function stepBall(dt){if(!ball)return;dt=Math.min(2,Math.max(.5,dt||1));
  for(let k=0;k<6;k++){ball.vy+=0.09*dt;ball.vx*=0.9995;ball.vy*=0.9995;ball.x+=ball.vx*dt/6;ball.y+=ball.vy*dt/6;ball.spin=(ball.spin||0)+ball.vx*0.02;
  if(ball.x<48){ball.x=48;ball.vx=Math.abs(ball.vx)*0.86}
  if(ball.x>362&&ball.y>180){ball.x=362;ball.vx=-Math.abs(ball.vx)*0.86}
- if(ball.y<42){ball.y=42;ball.vy=Math.abs(ball.vy)*0.8}
+ if(ball.y<158){ball.y=158;ball.vy=Math.abs(ball.vy)*0.55}
  for(const p of pins){const dx=ball.x-p.x,dy=ball.y-p.y,d=Math.hypot(dx,dy);
   if(d<15&&d>0){const nx=dx/d,ny=dy/d,dot=ball.vx*nx+ball.vy*ny;
    if(dot<0){ball.vx-=1.82*dot*nx;ball.vy-=1.82*dot*ny;const tx=-ny,ty=nx,tan=ball.vx*tx+ball.vy*ty;ball.vx-=tan*0.06*tx;ball.vy-=tan*0.06*ty;ball.vx+=(Math.random()-0.5)*0.12}
