@@ -23,15 +23,15 @@ function settle(){const idx=Math.max(0,Math.min(11,Math.floor((ball.x-30)/28.5))
  if(lit.has(idx)){const win=bet*mult.value;balance+=win;msg='进奖励口！出珠 '+win+' 颗'}
  else msg='没进奖励口，本局投入输掉';
  ball=null;phase='bet';bet=config.minBet;mult=null;lit.clear()}
-function stepBall(){if(!ball)return;
- if(ball.mode==='channel'){ball.y+=ball.vy;ball.vy+=0.05;
-  if(ball.y<=152){ball.y=152;ball.mode='exit';ball.vx=-3.2;ball.vy=0}
-  else if(ball.vy>=0){ball.mode='exit';ball.vx=-2.5;ball.vy=0.5}
+function stepBall(dt){if(!ball)return;dt=Math.min(2,Math.max(.5,dt||1));
+ if(ball.mode==='channel'){ball.y+=ball.vy*dt;ball.vy+=0.05*dt;
+  if(ball.y<=152){ball.y=152;ball.mode='exit';ball.vx=-0.6;ball.vy=Math.min(ball.vy,-1.2)}
+  else if(ball.vy>=0){ball.mode='exit';ball.vx=-0.6}
   return}
- if(ball.mode==='exit'){ball.x+=ball.vx;ball.vy+=0.12;ball.y+=ball.vy;
+ if(ball.mode==='exit'){ball.vx=Math.max(-3.4,ball.vx-0.22*dt);ball.x+=ball.vx*dt;ball.vy+=0.14*dt;ball.y+=ball.vy*dt;
   if(ball.x<352)ball.mode='drop';
   return}
- for(let k=0;k<3;k++){ball.vy+=0.16;ball.x+=ball.vx/3;ball.y+=ball.vy/3;
+ for(let k=0;k<3;k++){ball.vy+=0.16*dt;ball.x+=ball.vx*dt/3;ball.y+=ball.vy*dt/3;
  if(ball.x<40){ball.x=40;ball.vx=Math.abs(ball.vx)*0.82}
  if(ball.x>368&&ball.y>132){ball.x=368;ball.vx=-Math.abs(ball.vx)*0.82}
  if(ball.y<42){ball.y=42;ball.vy=Math.abs(ball.vy)*0.8}
@@ -102,7 +102,7 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#8f0f1d';ctx.fillRe
   ctx.fillText(b.id.startsWith('bet')&&phase==='add'?'加投'+b.label:b.label,b.x+b.w/2,b.y+b.h/2+6)}
  if(charging){ctx.fillStyle='#c8102e';ctx.font='bold 14px sans-serif';ctx.fillText('松开发射，滑出按钮取消',220,642)}
 }
-function loop(){stepBall();draw();requestAnimationFrame(loop)}
+let lastTs=0;function loop(ts){const dt=lastTs?(ts-lastTs)/16.667:1;lastTs=ts||0;stepBall(dt);draw();requestAnimationFrame(loop)}
 function hit(t){const p={x:(t.clientX-ox)/scale,y:(t.clientY-oy)/scale};
  return buttons.find(b=>p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h)}
 wx.onTouchStart(e=>{const b=hit(e.touches[0]);if(!b)return;
