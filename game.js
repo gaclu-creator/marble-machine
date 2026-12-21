@@ -58,6 +58,8 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#8f0f1d';ctx.fillRe
  ctx.fillStyle=frame;roundRect(2,2,436,756,28);ctx.fill();
  ctx.fillStyle='#fff3d6';roundRect(16,16,408,728,22);ctx.fill();
  ctx.strokeStyle='#d9a441';ctx.lineWidth=4;roundRect(16,16,408,728,22);ctx.stroke();
+ for(let i=0;i<16;i++){ctx.beginPath();ctx.arc(34+i*25,28,5,0,Math.PI*2);
+  ctx.fillStyle=(i+Math.floor(Date.now()/300))%2?'#ffd23f':'#ff5d8f';ctx.fill()}
  ctx.textAlign='center';ctx.fillStyle='#c8102e';ctx.font='bold 36px sans-serif';
  ctx.fillText('幸运钢珠台',220,58);
  ctx.fillStyle='#7a0c2e';roundRect(34,70,372,54,14);ctx.fill();
@@ -70,22 +72,30 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#8f0f1d';ctx.fillRe
  ctx.fillStyle=board;roundRect(28,132,384,500,18);ctx.fill();
  ctx.strokeStyle='#d9a441';ctx.lineWidth=3;roundRect(28,132,384,500,18);ctx.stroke();
  // 中央小转盘
- ctx.beginPath();ctx.arc(196,342,54,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();
- ctx.lineWidth=7;ctx.strokeStyle='#e5232e';ctx.stroke();
- ctx.beginPath();ctx.arc(196,342,40,0,Math.PI*2);ctx.strokeStyle='#ffd23f';ctx.lineWidth=5;ctx.stroke();
- ctx.fillStyle='#c8102e';ctx.font='bold 30px sans-serif';ctx.fillText(mult?mult.value+'x':'弹',196,354);
- ctx.fillStyle='#7a1745';ctx.font='bold 13px sans-serif';ctx.fillText(mult?'奖励口 '+mult.litSlots+' 个':'幸运转盘',196,376);
+ const wheelColors=['#e5232e','#ffb300','#ec407a','#43a047','#fb8c00','#1e88e5'];
+ for(let i=0;i<6;i++){ctx.beginPath();ctx.moveTo(196,342);
+  ctx.arc(196,342,54,i*Math.PI/3+Date.now()/6000,(i+1)*Math.PI/3+Date.now()/6000);ctx.closePath();
+  ctx.fillStyle=wheelColors[i];ctx.fill()}
+ ctx.beginPath();ctx.arc(196,342,54,0,Math.PI*2);ctx.lineWidth=7;ctx.strokeStyle='#d9a441';ctx.stroke();
+ ctx.beginPath();ctx.arc(196,342,34,0,Math.PI*2);ctx.fillStyle='#fff8e7';ctx.fill();
+ ctx.strokeStyle='#e5232e';ctx.lineWidth=4;ctx.stroke();
+ ctx.fillStyle='#c8102e';ctx.font='bold 26px sans-serif';ctx.fillText(mult?mult.value+'x':'弹',196,352);
+ ctx.fillStyle='#7a1745';ctx.font='bold 13px sans-serif';ctx.fillText(mult?'奖励口 '+mult.litSlots+' 个':'幸运转盘',196,372);
  // 彩色钉子（同图标）
  const pinColors=['#1e88e5','#fdd835','#43a047','#fb8c00'];
  pins.forEach((p,i)=>{ctx.beginPath();ctx.arc(p.x,p.y,7,0,Math.PI*2);
   ctx.fillStyle=pinColors[i%4];ctx.fill();ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=2;ctx.stroke();
   ctx.beginPath();ctx.arc(p.x-2,p.y-2,2,0,Math.PI*2);ctx.fillStyle='rgba(255,255,255,.9)';ctx.fill()});
  // 奖励口：全部收在盘面内，避开右侧导管
- slots.forEach((s,i)=>{let on=lit.has(i);
-  ctx.fillStyle=on?'#e5232e':'#fffdf5';roundRect(s.x,566,s.w,52,8);ctx.fill();
-  ctx.strokeStyle=on?'#ffd23f':'#c8102e';ctx.lineWidth=on?3:2;roundRect(s.x,566,s.w,52,8);ctx.stroke();
-  ctx.fillStyle=on?'#fff':'#c9a86a';ctx.font='bold 14px sans-serif';
-  ctx.fillText(on?mult.value+'x':'★',s.x+s.w/2,598)});
+ slots.forEach((s,i)=>{let on=lit.has(i),cx=s.x+s.w/2;
+  ctx.fillStyle='#43a047';ctx.beginPath();ctx.ellipse(cx-7,612,7,4,-.6,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(cx+7,612,7,4,.6,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=on?'#e5232e':'#f8bbd0';
+  for(const dx of[-8,0,8]){ctx.beginPath();ctx.ellipse(cx+dx,586,7,15,dx*.025,0,Math.PI*2);ctx.fill()}
+  ctx.fillStyle=on?'#c8102e':'#f48fb1';roundRect(s.x+1,592,s.w-2,24,7);ctx.fill();
+  ctx.strokeStyle=on?'#ffd23f':'#c8102e';ctx.lineWidth=on?3:2;roundRect(s.x+1,592,s.w-2,24,7);ctx.stroke();
+  ctx.fillStyle=on?'#fff':'#ad1457';ctx.font='bold 13px sans-serif';
+  ctx.fillText(on?mult.value+'x':'★',cx,608)});
  // 右侧发射导管（盘面内）
  // 一条完整导管：右侧直管 + 顶部四分之一圆弧弯头，同一路径描边
  function tubePath(){ctx.beginPath();ctx.moveTo(394,618);ctx.lineTo(394,214);ctx.arc(362,214,32,0,-Math.PI/2,true);ctx.lineTo(338,182)}
