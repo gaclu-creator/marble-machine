@@ -7,7 +7,7 @@ const ox=(W-440*scale)/2,oy=(H-760*scale)/2;
 let balance=config.startBalance,bet=config.minBet,phase='bet',mult=null,lit=new Set(),ball=null,power=0,charging=false;
 let msg='先投入弹珠开局，最低5颗';let powerDir=1,chargeTouch=null,result=null,resultUntil=0,multAt=0;
 const pins=[];let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
-for(let r=0;r<9;r++)for(let i=0;i<9;i++){const px=60+i*36+(r%2?18:0)+(rnd()-.5)*6,py=202+r*42;
+for(let r=0;r<9;r++)for(let i=0;i<9;i++){const px=68+i*36+(r%2?18:0)+(rnd()-.5)*6,py=202+r*42;
  if(px<360&&py<556)pins.push({x:px,y:py})}
 const slots=Array.from({length:config.slotCount},(_,i)=>({x:34+i*35.2,w:32}));
 const buttons=[
@@ -53,8 +53,10 @@ function stepBall(dt){if(!ball)return;dt=Math.min(2,Math.max(.5,dt||1));
    ball.x=p.x+nx*14;ball.y=p.y+ny*14}}}
  if(ball.x<52){ball.x=52;ball.vx=Math.abs(ball.vx)*0.35}
  if(ball.x>362){ball.x=362;ball.vx=-Math.abs(ball.vx)*0.86}
- ball.still=(Math.hypot(ball.vx,ball.vy)<0.8)?(ball.still||0)+1:0;
- if(ball.still>35){ball.vx+=(ball.x<196?-1.4:1.4);ball.vy=Math.max(ball.vy,1.2);ball.still=0}
+ const moved=Math.hypot(ball.x-(ball.px??ball.x),ball.y-(ball.py??ball.y));
+ ball.still=(moved<0.4||Math.hypot(ball.vx,ball.vy)<0.8)?(ball.still||0)+1:0;
+ ball.px=ball.x;ball.py=ball.y;
+ if(ball.still>25){ball.x+=ball.x<196?6:-6;ball.vx=ball.x<196?2:-2;ball.vy=Math.max(ball.vy,2);ball.still=0}
  const sp=Math.hypot(ball.vx,ball.vy);if(sp>11){ball.vx*=11/sp;ball.vy*=11/sp}
  if(ball.y>580)settle()}
 function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
