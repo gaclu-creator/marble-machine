@@ -1,1 +1,9 @@
-{"name":"lucky-marble","uuid":"a1b2c3d4-1234-4abc-9def-123456789abc","creator":{"version":"3.8.8"},"type":"2d","description":"幸运钢珠台 Cocos版"}
+{
+  "name": "lucky-marble",
+  "uuid": "a1b2c3d4-1234-4abc-9def-123456789abc",
+  "creator": {
+    "version": "3.8.8"
+  },
+  "type": "2d",
+  "description": "幸运钢珠台 Cocos版"
+}
