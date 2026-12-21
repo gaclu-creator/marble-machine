@@ -43,14 +43,14 @@ function stepBall(dt){if(!ball)return;dt=Math.min(2,Math.max(.5,dt||1));
   if(ball.x<352)ball.mode='drop';
   return}
  for(let k=0;k<6;k++){ball.vy+=0.09*dt;ball.vx*=0.9995;ball.vy*=0.9995;ball.x+=ball.vx*dt/6;ball.y+=ball.vy*dt/6;ball.spin=(ball.spin||0)+ball.vx*0.02;
- if(ball.x<48){ball.x=48;ball.vx=Math.abs(ball.vx)*0.86}
+ if(ball.x<52){ball.x=52;ball.vx=Math.max(1.2,Math.abs(ball.vx)*0.86)}
  if(ball.x>362&&ball.y>180){ball.x=362;ball.vx=-Math.abs(ball.vx)*0.86}
  if(ball.y<158){ball.y=158;ball.vy=Math.abs(ball.vy)*0.55}
  for(const p of pins){const dx=ball.x-p.x,dy=ball.y-p.y,d=Math.hypot(dx,dy);
   if(d<15&&d>0){const nx=dx/d,ny=dy/d,dot=ball.vx*nx+ball.vy*ny;
    if(dot<0){ball.vx-=1.82*dot*nx;ball.vy-=1.82*dot*ny;const tx=-ny,ty=nx,tan=ball.vx*tx+ball.vy*ty;ball.vx-=tan*0.06*tx;ball.vy-=tan*0.06*ty;ball.vx+=(Math.random()-0.5)*0.12}
    ball.x=p.x+nx*15;ball.y=p.y+ny*15}}}
- if(ball.x<48){ball.x=48;ball.vx=Math.abs(ball.vx)*0.86}
+ if(ball.x<52){ball.x=52;ball.vx=Math.max(1.2,Math.abs(ball.vx)*0.86)}
  if(ball.x>362){ball.x=362;ball.vx=-Math.abs(ball.vx)*0.86}
  ball.still=(Math.hypot(ball.vx,ball.vy)<0.8)?(ball.still||0)+1:0;
  if(ball.still>35){ball.vx+=(ball.x<196?-1.4:1.4);ball.vy=Math.max(ball.vy,1.2);ball.still=0}

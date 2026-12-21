@@ -4,7 +4,7 @@ const MARBLE_CONFIG = {
   multipliers: [
     { value: 2, litSlots: 5 }, { value: 4, litSlots: 3 },
     { value: 6, litSlots: 2 }, { value: 8, litSlots: 1 },
-    { value: 20, litSlots: 1 }
+    { value: 10, litSlots: 1 }
   ]
 };
 if (typeof module !== 'undefined') module.exports = MARBLE_CONFIG;
