@@ -1,4 +1,4 @@
-import { _decorator, Component, Graphics, Label, Node, UITransform, Color, view, ResolutionPolicy, input, Input, EventTouch } from 'cc';
+import { _decorator, Component, Graphics, Label, Node, UITransform, Color, view, ResolutionPolicy, input, Input, EventTouch, profiler } from 'cc';
 const { ccclass } = _decorator;
 
 // 幸运钢珠台 Cocos 版：玩法与数值与微信原生版 game.js/config.js 一致。
@@ -58,7 +58,7 @@ export class MarbleGame extends Component {
   private acc = 0;
   private pins: { x: number; y: number }[] = [];
 
-  onLoad() {
+  onLoad() { profiler.hideStats();
     view.setDesignResolutionSize(720, 1280, ResolutionPolicy.SHOW_ALL);
     this.g = this.node.addComponent(Graphics);
     let seed = 7;
@@ -276,6 +276,8 @@ export class MarbleGame extends Component {
     g.fillColor = C('#ffd9e8');
     g.rect(-360, -640, 720, 1280); g.fill();
     this.rr(0, 0, 440, 760, 0, C('#ffe9f2'));
+    [[60,40,38],[120,24,28],[360,36,42],[410,70,30],[40,720,44],[400,730,48],[220,750,36]].forEach(c=>this.circle(c[0],c[1],c[2],C('#ffffff',120)));
+    [[90,90],[330,100],[60,640],[390,630]].forEach(c=>this.text('✦',c[0],c[1],20,C('#ffd23f')));
 
     this.text('幸运钢珠台', 220, 38, 34, C('#e75480'));
     this.rr(28, 66, 384, 52, 16, C('#ffffff', 217), C('#ffb3c1'), 1.5);
@@ -310,9 +312,9 @@ export class MarbleGame extends Component {
       g.lineTo(X(356), Y(176 - r));
       g.stroke();
     };
-    rail(28, C('#ffe3ee'), 30);
-    rail(14, C('#e75480'), 3.5);
-    rail(42, C('#e75480'), 3.5);
+    rail(20, C('#ffe3ee'), 22);
+    rail(9, C('#e75480'), 3);
+    rail(31, C('#e75480'), 3);
 
     // 蓄力条
     if (this.charging) {
