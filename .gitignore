@@ -1,0 +1,6 @@
+temp/
+library/
+build/
+local/
+profiles/
+native/engine/

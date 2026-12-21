@@ -1,4 +1,4 @@
-import { _decorator, Component, Graphics, Label, Node, UITransform, Color, view, ResolutionPolicy, input, Input, EventTouch, profiler } from 'cc';
+import { _decorator, Component, Graphics, Label, Node, UITransform, Color, view, ResolutionPolicy, input, Input, EventTouch, profiler, resources, SpriteFrame, Sprite } from 'cc';
 const { ccclass } = _decorator;
 
 // 幸运钢珠台 Cocos 版：玩法与数值与微信原生版 game.js/config.js 一致。
@@ -59,6 +59,7 @@ export class MarbleGame extends Component {
   private pins: { x: number; y: number }[] = [];
 
   onLoad() { profiler.hideStats();
+    resources.load('bg/spriteFrame', SpriteFrame, (e,f)=>{ if(f){ const n=new Node('bg'); const sp=n.addComponent(Sprite); sp.spriteFrame=f; n.addComponent(UITransform).setContentSize(720,1280); this.node.insertChild(n,0);} });
     view.setDesignResolutionSize(720, 1280, ResolutionPolicy.SHOW_ALL);
     this.g = this.node.addComponent(Graphics);
     let seed = 7;
@@ -309,7 +310,6 @@ export class MarbleGame extends Component {
       for (let a = 0; a >= -Math.PI / 2; a -= Math.PI / 24) {
         g.lineTo(X(372 + Math.cos(a) * r), Y(176 + Math.sin(a) * r));
       }
-      g.lineTo(X(356), Y(176 - r));
       g.stroke();
     };
     rail(20, C('#ffe3ee'), 18);
