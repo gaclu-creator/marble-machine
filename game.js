@@ -107,8 +107,9 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#8f0f1d';ctx.fillRe
   ctx.save();ctx.translate(220,346);ctx.scale(sc,sc);ctx.translate(-220,-346);
   ctx.fillStyle='rgba(231,84,128,.94)';roundRect(130,300,180,92,20);ctx.fill();
   ctx.strokeStyle='#ffd23f';ctx.lineWidth=4;roundRect(130,300,180,92,20);ctx.stroke();
-  ctx.fillStyle='#fff';ctx.font='bold 42px sans-serif';ctx.fillText(mult.value+'x',220,345);
-  ctx.fillStyle='#ffe08a';ctx.font='bold 17px sans-serif';ctx.fillText('奖励口 '+mult.litSlots+' 个',220,374);ctx.restore()}
+  ctx.fillStyle='#fff';ctx.font='bold 42px sans-serif';const rollVals=[1,3,6,8,10],showVal=Date.now()-multAt<1200?rollVals[Math.floor((Date.now()-multAt)/90)%5]:mult.value;
+  ctx.fillText(showVal+'x',220,345);
+  ctx.fillStyle='#ffe08a';ctx.font='bold 17px sans-serif';ctx.fillText(Date.now()-multAt<1200?'倍数滚动中…':'奖励口 '+mult.litSlots+' 个',220,374);ctx.restore()}
  if(result&&Date.now()<resultUntil){ctx.fillStyle=result.win?'rgba(200,16,46,.92)':'rgba(40,45,60,.92)';
   roundRect(70,286,300,118,20);ctx.fill();ctx.strokeStyle='#ffd23f';ctx.lineWidth=4;roundRect(70,286,300,118,20);ctx.stroke();
   ctx.fillStyle='#fff';ctx.font='bold 44px sans-serif';ctx.fillText(result.text,220,340);
