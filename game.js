@@ -6,7 +6,7 @@ const ox=(W-440*scale)/2,oy=(H-760*scale)/2;
 let balance=config.startBalance,bet=config.minBet,phase='bet',mult=null,lit=new Set(),ball=null,power=0,charging=false;
 let msg='先投入弹珠开局，最低5颗';let powerDir=1,chargeTouch=null,result=null,resultUntil=0,multAt=0;
 const pins=[];let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
-for(let r=0;r<10;r++)for(let i=0;i<11;i++){const px=56+i*29+(r%2?13:0)+(rnd()-.5)*8,py=198+r*37;
+for(let r=0;r<9;r++)for(let i=0;i<9;i++){const px=62+i*36+(r%2?18:0)+(rnd()-.5)*6,py=202+r*40;
  if(px<360&&py<556&&(r>0||i%2===0))pins.push({x:px,y:py})}
 const slots=Array.from({length:config.slotCount},(_,i)=>({x:42+i*27,w:24}));
 const buttons=[
@@ -22,7 +22,7 @@ function startRound(){if(phase!=='bet')return;if(balance<bet){msg='弹珠不够�
  while(lit.size<mult.litSlots)lit.add(Math.floor(Math.random()*config.slotCount));
  phase='add';multAt=Date.now();msg='本局 '+mult.value+'x，金色加投、减投1可退，再发射'}
 function fire(){if(phase!=='add')return;phase='fly';chargeTouch=null;
- ball={x:402,y:600,vx:0,vy:-(8.5+Math.pow(power,1.35)*5.5),r:11,mode:'channel'};power=0}
+ ball={x:400,y:600,vx:0,vy:-(8.5+Math.pow(power,1.35)*5.5),r:11,mode:'channel'};power=0}
 function settle(){const idx=Math.max(0,Math.min(11,Math.floor((ball.x-38)/27)));
  if(lit.has(idx)){const win=bet*mult.value;balance+=win;msg='进奖励口！出珠 '+win+' 颗';result={win:true,text:'中奖！',sub:'出珠 '+win+' 颗'}}
  else{msg='没进奖励口，本局投入输掉';result={win:false,text:'没中奖',sub:'投入 '+bet+' 颗输掉'}}
@@ -35,9 +35,9 @@ function stepBall(dt){if(!ball)return;dt=Math.min(2,Math.max(.5,dt||1));
   return}
  if(ball.mode==='arc'){
   ball.speed=Math.max(1.8,ball.speed-0.025*dt);
-  ball.angle-=(ball.speed/32)*dt;
-  if(ball.angle<=-Math.PI/2){ball.x=370;ball.y=144;ball.mode='exit';ball.vx=-Math.max(2.2,ball.speed);ball.vy=0}
-  else{ball.x=370+Math.cos(ball.angle)*32;ball.y=176+Math.sin(ball.angle)*32}
+  ball.angle-=(ball.speed/28)*dt;
+  if(ball.angle<=-Math.PI/2){ball.x=372;ball.y=148;ball.mode='exit';ball.vx=-Math.max(2.2,ball.speed);ball.vy=0}
+  else{ball.x=372+Math.cos(ball.angle)*28;ball.y=176+Math.sin(ball.angle)*28}
   return}
  if(ball.mode==='exit'){ball.x+=ball.vx*dt;ball.vy+=0.14*dt;ball.y+=ball.vy*dt;
   if(ball.x<352)ball.mode='drop';
@@ -75,10 +75,8 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#8f0f1d';ctx.fillRe
  // 钉板两侧挡板
  ctx.strokeStyle='#e75480';ctx.lineWidth=5;ctx.lineCap='round';
  ctx.beginPath();ctx.moveTo(34,190);ctx.lineTo(34,560);ctx.stroke();
- ctx.beginPath();ctx.moveTo(376,190);ctx.lineTo(376,560);ctx.stroke();
  ctx.strokeStyle='rgba(231,84,128,.35)';ctx.lineWidth=2;
  ctx.beginPath();ctx.moveTo(40,190);ctx.lineTo(40,560);ctx.stroke();
- ctx.beginPath();ctx.moveTo(370,190);ctx.lineTo(370,560);ctx.stroke();
  const pinColors=['#1e88e5','#fdd835','#43a047','#fb8c00'];
  pins.forEach((p,i)=>{ctx.beginPath();ctx.arc(p.x,p.y,4,0,Math.PI*2);
   ctx.fillStyle=pinColors[i%4];ctx.fill();ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=2;ctx.stroke();
@@ -91,11 +89,11 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#8f0f1d';ctx.fillRe
   ctx.fillStyle=on?'#fff':'#7a0c2e';ctx.font='bold 12px sans-serif';
   ctx.fillText(on?mult.value+'x':'★',cx,602)});
  // 外圈发射轨道：双金属轨沿盘面右缘上行，顶部圆弧转向
- function railPath(r){ctx.beginPath();ctx.moveTo(370+r,618);ctx.lineTo(370+r,176);ctx.arc(370,176,r,0,-Math.PI/2,true);ctx.lineTo(356,176-r)}
+ function railPath(r){ctx.beginPath();ctx.moveTo(372+r,618);ctx.lineTo(372+r,176);ctx.arc(372,176,r,0,-Math.PI/2,true);ctx.lineTo(356,176-r)}
  ctx.lineCap='round';
- ctx.beginPath();ctx.moveTo(402,618);ctx.lineTo(402,176);ctx.arc(370,176,32,0,-Math.PI/2,true);ctx.lineTo(356,144);
- ctx.strokeStyle='#ffe3ee';ctx.lineWidth=24;ctx.stroke();
- for(const r of[21,43]){railPath(r);ctx.strokeStyle='#e75480';ctx.lineWidth=3.5;ctx.stroke()}
+ ctx.beginPath();ctx.moveTo(400,618);ctx.lineTo(400,176);ctx.arc(372,176,28,0,-Math.PI/2,true);ctx.lineTo(356,148);
+ ctx.strokeStyle='#ffe3ee';ctx.lineWidth=30;ctx.stroke();
+ for(const r of[14,42]){railPath(r);ctx.strokeStyle='#e75480';ctx.lineWidth=3.5;ctx.stroke()}
  if(charging){power+=powerDir*0.016;if(power>=1){power=1;powerDir=-1}if(power<=0){power=0;powerDir=1}
   ctx.fillStyle='rgba(122,12,46,.85)';roundRect(34,150,20,400,9);ctx.fill();
   let pg=ctx.createLinearGradient(0,550,0,150);pg.addColorStop(0,'#37d67a');pg.addColorStop(.6,'#ffd23f');pg.addColorStop(1,'#ff4747');
