@@ -4,8 +4,8 @@ const W=canvas.width,H=canvas.height,scale=Math.min(W/440,H/760);
 const ox=(W-440*scale)/2,oy=(H-760*scale)/2;
 let balance=config.startBalance,bet=config.minBet,phase='bet',mult=null,lit=new Set(),ball=null,power=0,charging=false;
 let msg='先投入弹珠开局，最低5颗';let powerDir=1,chargeTouch=null;
-const pins=[];for(let r=0;r<9;r++)for(let i=0;i<9;i++)pins.push({x:55+i*41+(r%2?20:0),y:150+r*43});
-const slots=Array.from({length:config.slotCount},(_,i)=>({x:28+i*34.5,w:31}));
+const pins=[];for(let r=0;r<9;r++)for(let i=0;i<9;i++){const px=48+i*38+(r%2?19:0),py=165+r*42;if(Math.hypot(px-205,py-365)>92&&px<382)pins.push({x:px,y:py})}
+const slots=Array.from({length:config.slotCount},(_,i)=>({x:24+i*30.5,w:27}));
 const buttons=[
 {id:'bet5',label:'+5',x:20,y:650,w:70,h:44},{id:'bet10',label:'+10',x:100,y:650,w:70,h:44},
 {id:'bet20',label:'+20',x:180,y:650,w:70,h:44},{id:'bet50',label:'+50',x:260,y:650,w:70,h:44},
@@ -18,12 +18,17 @@ function startRound(){if(phase!=='bet')return;if(balance<bet){msg='弹珠不够�
  while(lit.size<mult.litSlots)lit.add(Math.floor(Math.random()*config.slotCount));
  phase='add';msg='本局 '+mult.value+'x，亮口 '+mult.litSlots+' 个，可加投后发射'}
 function fire(){if(phase!=='add')return;phase='fly';chargeTouch=null;
- ball={x:405,y:560,vx:-(2+power*4),vy:-(11+power*9),r:10};power=0}
-function settle(){const idx=Math.max(0,Math.min(11,Math.floor((ball.x-20)/34.5)));
+ ball={x:405,y:560,vx:0,vy:-(7+power*7),r:10,mode:'channel'};power=0}
+function settle(){const idx=Math.max(0,Math.min(11,Math.floor((ball.x-18)/30.5)));
  if(lit.has(idx)){const win=bet*mult.value;balance+=win;msg='进奖励口！出珠 '+win+' 颗'}
  else msg='没进奖励口，本局投入输掉';
  ball=null;phase='bet';bet=config.minBet;mult=null;lit.clear()}
-function stepBall(){if(!ball)return;for(let k=0;k<3;k++){ball.vy+=0.16;ball.x+=ball.vx/3;ball.y+=ball.vy/3;
+function stepBall(){if(!ball)return;
+ if(ball.mode==='channel'){ball.y+=ball.vy;ball.vy+=0.08;
+  if(ball.y<=150){ball.y=150;ball.mode='drop';ball.vx=-(1.5+Math.random()*1.5);ball.vy=0}
+  else if(ball.vy>=0){ball.mode='drop';ball.vx=-1.2}
+  return}
+ for(let k=0;k<3;k++){ball.vy+=0.16;ball.x+=ball.vx/3;ball.y+=ball.vy/3;
  if(ball.x<18){ball.x=18;ball.vx=Math.abs(ball.vx)*0.82}
  if(ball.x>382&&ball.y>110){ball.x=382;ball.vx=-Math.abs(ball.vx)*0.82}
  if(ball.y<42){ball.y=42;ball.vy=Math.abs(ball.vy)*0.8}
@@ -40,7 +45,7 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#120d1f';ctx.fillRe
  ctx.strokeStyle='#d92323';ctx.lineWidth=7;roundRect(8,8,424,744,20);ctx.stroke();
  for(let i=0;i<18;i++){ctx.beginPath();ctx.arc(28+i*22.5,24,5,0,Math.PI*2);
   ctx.fillStyle=(i+Math.floor(Date.now()/300))%3===0?'#ff2d55':((i+Math.floor(Date.now()/300))%3===1?'#ffd23f':'#00c2ff');ctx.fill()}
- ctx.textAlign='center';ctx.fillStyle='#fff';ctx.font='bold 38px sans-serif';
+ ctx.textAlign='center';ctx.fillStyle='#fff';ctx.font='bold 34px sans-serif';
  ctx.shadowColor='#ff2d55';ctx.fillStyle='#d92323';ctx.shadowBlur=14;ctx.fillText('弹 珠 机',220,66);ctx.shadowBlur=0;
  ctx.fillStyle='rgba(120,0,40,.88)';roundRect(28,78,384,58,14);ctx.fill();ctx.strokeStyle='#ffd23f';ctx.lineWidth=2;roundRect(28,78,384,58,14);ctx.stroke();
  ctx.fillStyle='#ffe08a';ctx.font='bold 19px sans-serif';
@@ -49,15 +54,15 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#120d1f';ctx.fillRe
  let board=ctx.createRadialGradient(220,380,40,220,380,360);board.addColorStop(0,'#fffbe8');board.addColorStop(.55,'#ffe3f1');board.addColorStop(1,'#a8dcff');
  ctx.fillStyle=board;roundRect(18,138,404,492,18);ctx.fill();
  ctx.save();ctx.beginPath();roundRect(18,138,404,492,18);ctx.clip();
- for(let i=0;i<24;i++){ctx.save();ctx.translate(220,365);ctx.rotate(i*Math.PI/12+Date.now()/9000);
+ for(let i=0;i<24;i++){ctx.save();ctx.translate(205,365);ctx.rotate(i*Math.PI/12+Date.now()/9000);
   ctx.fillStyle=i%2?'rgba(255,45,85,.10)':'rgba(0,194,255,.10)';ctx.fillRect(0,-8,330,16);ctx.restore()}
- ctx.beginPath();ctx.arc(220,365,88,0,Math.PI*2);ctx.fillStyle='rgba(255,255,255,.72)';ctx.fill();
+ ctx.beginPath();ctx.arc(205,365,76,0,Math.PI*2);ctx.fillStyle='rgba(255,255,255,.72)';ctx.fill();
  ctx.lineWidth=8;ctx.strokeStyle='#ff2d55';ctx.stroke();
- ctx.beginPath();ctx.arc(220,365,68,0,Math.PI*2);ctx.strokeStyle='#ffd23f';ctx.lineWidth=6;ctx.stroke();
- ctx.fillStyle='#d92323';ctx.font='bold 42px sans-serif';ctx.fillText(mult?mult.value+'x':'弹',220,382);
- ctx.fillStyle='#7a1745';ctx.font='bold 16px sans-serif';ctx.fillText(mult?'奖励口 '+mult.litSlots+' 个':'幸运转盘',220,410);
+ ctx.beginPath();ctx.arc(205,365,58,0,Math.PI*2);ctx.strokeStyle='#ffd23f';ctx.lineWidth=6;ctx.stroke();
+ ctx.fillStyle='#d92323';ctx.font='bold 42px sans-serif';ctx.fillText(mult?mult.value+'x':'弹',205,380);
+ ctx.fillStyle='#7a1745';ctx.font='bold 16px sans-serif';ctx.fillText(mult?'奖励口 '+mult.litSlots+' 个':'幸运转盘',205,406);
  for(let i=0;i<12;i++){let a=i*Math.PI/6+Date.now()/2500;ctx.beginPath();
-  ctx.arc(220+Math.cos(a)*104,365+Math.sin(a)*104,7,0,Math.PI*2);
+  ctx.arc(205+Math.cos(a)*90,365+Math.sin(a)*90,6,0,Math.PI*2);
   ctx.fillStyle=i%2?'#ffd23f':'#00c2ff';ctx.fill()}
  ctx.restore();
  ctx.strokeStyle='#d92323';ctx.lineWidth=2;roundRect(18,138,404,492,18);ctx.stroke();
@@ -69,8 +74,10 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#120d1f';ctx.fillRe
   ctx.strokeStyle=litSlot?'#ffd23f':'#d92323';ctx.lineWidth=2;roundRect(s.x,565,s.w,58,7);ctx.stroke();
   ctx.fillStyle=litSlot?'#fff':'#b08a5a';ctx.font='bold 15px sans-serif';
   ctx.fillText(litSlot?mult.value+'x':'·',s.x+s.w/2,600)});
- ctx.fillStyle='#7a4a21';roundRect(392,150,20,415,9);ctx.fill();
- ctx.fillStyle='#c98a45';roundRect(396,150,5,415,3);ctx.fill();
+ ctx.fillStyle='rgba(255,255,255,.45)';roundRect(390,138,30,487,14);ctx.fill();
+ ctx.strokeStyle='#d92323';ctx.lineWidth=4;roundRect(390,138,30,487,14);ctx.stroke();
+ ctx.strokeStyle='rgba(217,35,35,.45)';ctx.lineWidth=2;roundRect(397,145,16,473,8);ctx.stroke();
+ ctx.fillStyle='#d92323';ctx.font='bold 13px sans-serif';ctx.fillText('发',405,132);ctx.fillText('射',405,640);
  if(charging){power+=powerDir*0.016;if(power>=1){power=1;powerDir=-1}if(power<=0){power=0;powerDir=1}
   ctx.fillStyle='rgba(0,0,0,.55)';roundRect(24,150,24,415,10);ctx.fill();
   let pg=ctx.createLinearGradient(0,565,0,150);pg.addColorStop(0,'#37d67a');pg.addColorStop(.6,'#ffd23f');pg.addColorStop(1,'#ff4747');
