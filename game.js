@@ -27,14 +27,14 @@ function settle(){const idx=Math.max(0,Math.min(11,Math.floor((ball.x-30)/28.5))
  ball=null;phase='bet';bet=config.minBet;mult=null;lit.clear()}
 function stepBall(dt){if(!ball)return;dt=Math.min(2,Math.max(.5,dt||1));
  if(ball.mode==='channel'){ball.y+=ball.vy*dt;ball.vy+=0.035*dt;
-  if(ball.y<=184){ball.mode='arc';ball.angle=0;ball.speed=Math.max(2.2,Math.abs(ball.vy))}
+  if(ball.y<=214){ball.mode='arc';ball.angle=0;ball.speed=Math.max(2.2,Math.abs(ball.vy))}
   else if(ball.vy>=0){ball.mode='exit';ball.vx=-0.6}
   return}
  if(ball.mode==='arc'){
   ball.speed=Math.max(1.8,ball.speed-0.025*dt);
   ball.angle-=(ball.speed/32)*dt;
-  if(ball.angle<=-Math.PI/2){ball.x=362;ball.y=152;ball.mode='exit';ball.vx=-Math.max(2.2,ball.speed);ball.vy=0}
-  else{ball.x=362+Math.cos(ball.angle)*32;ball.y=184+Math.sin(ball.angle)*32}
+  if(ball.angle<=-Math.PI/2){ball.x=362;ball.y=182;ball.mode='exit';ball.vx=-Math.max(2.2,ball.speed);ball.vy=0}
+  else{ball.x=362+Math.cos(ball.angle)*32;ball.y=214+Math.sin(ball.angle)*32}
   return}
  if(ball.mode==='exit'){ball.x+=ball.vx*dt;ball.vy+=0.14*dt;ball.y+=ball.vy*dt;
   if(ball.x<340)ball.mode='drop';
@@ -86,11 +86,11 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#8f0f1d';ctx.fillRe
   ctx.fillText(on?mult.value+'x':'★',s.x+s.w/2,598)});
  // 右侧发射导管（盘面内）
  // 一条完整导管：右侧直管 + 顶部四分之一圆弧弯头，同一路径描边
- function tubePath(){ctx.beginPath();ctx.moveTo(394,618);ctx.lineTo(394,184);ctx.arc(362,184,32,0,-Math.PI/2,true);ctx.lineTo(338,152)}
+ function tubePath(){ctx.beginPath();ctx.moveTo(394,618);ctx.lineTo(394,214);ctx.arc(362,214,32,0,-Math.PI/2,true);ctx.lineTo(338,182)}
  ctx.lineCap='round';tubePath();ctx.strokeStyle='#c8102e';ctx.lineWidth=30;ctx.stroke();
  tubePath();ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=24;ctx.stroke();
  tubePath();ctx.strokeStyle='rgba(200,16,46,.35)';ctx.lineWidth=2;ctx.setLineDash([6,7]);ctx.stroke();ctx.setLineDash([]);
- ctx.fillStyle='#c8102e';ctx.font='bold 12px sans-serif';ctx.fillText('发',394,230);ctx.fillText('射',394,606);
+ ctx.fillStyle='#c8102e';ctx.font='bold 12px sans-serif';ctx.fillText('发',394,260);ctx.fillText('射',394,606);
  if(charging){power+=powerDir*0.016;if(power>=1){power=1;powerDir=-1}if(power<=0){power=0;powerDir=1}
   ctx.fillStyle='rgba(122,12,46,.85)';roundRect(34,150,20,400,9);ctx.fill();
   let pg=ctx.createLinearGradient(0,550,0,150);pg.addColorStop(0,'#37d67a');pg.addColorStop(.6,'#ffd23f');pg.addColorStop(1,'#ff4747');
