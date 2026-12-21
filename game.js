@@ -50,6 +50,8 @@ function stepBall(dt){if(!ball)return;dt=Math.min(2,Math.max(.5,dt||1));
   if(d<12&&d>0){const nx=dx/d,ny=dy/d,dot=ball.vx*nx+ball.vy*ny;
    if(dot<0){ball.vx-=1.88*dot*nx;ball.vy-=1.88*dot*ny;const tx=-ny,ty=nx,tan=ball.vx*tx+ball.vy*ty;ball.vx-=tan*0.06*tx;ball.vy-=tan*0.06*ty;ball.vx+=(Math.random()-0.5)*0.12}
    ball.x=p.x+nx*12;ball.y=p.y+ny*12}}}
+ if(ball.x<48){ball.x=48;ball.vx=Math.abs(ball.vx)*0.86}
+ if(ball.x>362){ball.x=362;ball.vx=-Math.abs(ball.vx)*0.86}
  ball.still=(Math.hypot(ball.vx,ball.vy)<0.8)?(ball.still||0)+1:0;
  if(ball.still>35){ball.vx+=(ball.x<196?-1.4:1.4);ball.vy=Math.max(ball.vy,1.2);ball.still=0}
  if(ball.y>580)settle()}
