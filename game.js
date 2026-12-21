@@ -1,8 +1,8 @@
 const config=require('./config.js');const bgData=require('./bg.js');const bgImg=wx.createImage();let bgReady=false;bgImg.onload=()=>bgReady=true;bgImg.src=bgData;
 const canvas=wx.createCanvas(),ctx=canvas.getContext('2d');
 const info=wx.getSystemInfoSync(),dpr=info.pixelRatio||1;
-const W=canvas.width,H=canvas.height,scale=W/440;
-const DH=760,ox=0,oy=0,scaleY=H/760;
+const W=canvas.width,H=canvas.height,scale=Math.min(W/440,H/760),scaleY=scale;
+const ox=(W-440*scale)/2,oy=(H-760*scale)/2;
 let balance=config.startBalance,bet=config.minBet,phase='bet',mult=null,lit=new Set(),ball=null,power=0,charging=false;
 let msg='先投入弹珠开局，最低5颗';let powerDir=1,chargeTouch=null,result=null,resultUntil=0,multAt=0;
 const pins=[];let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
@@ -59,7 +59,7 @@ function stepBall(dt){if(!ball)return;dt=Math.min(2,Math.max(.5,dt||1));
  const sp=Math.hypot(ball.vx,ball.vy);if(sp>11){ball.vx*=11/sp;ball.vy*=11/sp}
  if(ball.y>580)settle()}
 function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
-function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#ffd9e8';ctx.fillRect(0,0,W,H);
+function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#ffd9e8';ctx.fillRect(0,0,W,H);if(bgReady)ctx.drawImage(bgImg,0,0,W,H);
  ctx.translate(ox,oy);ctx.scale(scale,scaleY);
  let bg=ctx.createLinearGradient(0,0,0,760);bg.addColorStop(0,'#ffe3ee');bg.addColorStop(1,'#d8f3e8');
  ctx.fillStyle=bg;ctx.fillRect(0,0,440,760);if(bgReady)ctx.drawImage(bgImg,0,0,440,760);
