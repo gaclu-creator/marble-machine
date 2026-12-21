@@ -1,7 +1,6 @@
 const config=require('./config.js');const bgData=require('./bg.js');const bgImg=wx.createImage();let bgReady=false;bgImg.onload=()=>bgReady=true;bgImg.src=bgData;
 const canvas=wx.createCanvas(),ctx=canvas.getContext('2d');
 const info=wx.getSystemInfoSync(),dpr=info.pixelRatio||1;
-canvas.width=(info.screenWidth||info.windowWidth)*dpr;canvas.height=(info.screenHeight||info.windowHeight)*dpr;
 const W=canvas.width,H=canvas.height,scale=W/440;
 const DH=760,ox=0,oy=0,scaleY=H/760;
 let balance=config.startBalance,bet=config.minBet,phase='bet',mult=null,lit=new Set(),ball=null,power=0,charging=false;
