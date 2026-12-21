@@ -8,6 +8,7 @@ let msg='先投入弹珠开局，最低5颗';let powerDir=1,chargeTouch=null,res
 const pins=[];let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
 for(let r=0;r<9;r++)for(let i=0;i<9;i++){const px=60+i*38+(r%2?19:0)+(rnd()-.5)*6,py=202+r*42;
  if(px<360&&py<556)pins.push({x:px,y:py})}
+for(let r=0;r<9;r++)pins.push({x:352,y:223+r*42});
 const slots=Array.from({length:config.slotCount},(_,i)=>({x:34+i*35.2,w:32}));
 const buttons=[
 {id:'bet1',label:'+1',x:20,y:650,w:70,h:44},{id:'bet5',label:'+5',x:100,y:650,w:70,h:44},
