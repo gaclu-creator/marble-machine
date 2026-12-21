@@ -4,23 +4,23 @@ const canvas=wx.createCanvas(),ctx=canvas.getContext('2d');
 const W=canvas.width,H=canvas.height,scale=Math.min(W/440,H/760);
 const ox=(W-440*scale)/2,oy=(H-760*scale)/2;
 let balance=config.startBalance,bet=config.minBet,phase='bet',mult=null,lit=new Set(),ball=null,power=0,charging=false;
-let msg='先投入弹珠开局，最低5颗';let powerDir=1,chargeTouch=null,result=null,resultUntil=0;
+let msg='先投入弹珠开局，最低5颗';let powerDir=1,chargeTouch=null,result=null,resultUntil=0,multAt=0;
 const pins=[];let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
 for(let r=0;r<11;r++)for(let i=0;i<11;i++){const px=56+i*29+(r%2?13:0)+(rnd()-.5)*8,py=198+r*34;
  if(px<360&&py<556&&(r>0||i%2===0))pins.push({x:px,y:py})}
 const slots=Array.from({length:config.slotCount},(_,i)=>({x:42+i*27,w:24}));
 const buttons=[
-{id:'bet5',label:'+5',x:20,y:650,w:70,h:44},{id:'bet10',label:'+10',x:100,y:650,w:70,h:44},
-{id:'bet20',label:'+20',x:180,y:650,w:70,h:44},{id:'bet50',label:'+50',x:260,y:650,w:70,h:44},
-{id:'minus',label:'减投5',x:340,y:650,w:80,h:44},{id:'start',label:'开局出倍数',x:20,y:705,w:150,h:48},
+{id:'bet1',label:'+1',x:20,y:650,w:70,h:44},{id:'bet5',label:'+5',x:100,y:650,w:70,h:44},
+{id:'bet10',label:'+10',x:180,y:650,w:70,h:44},{id:'bet20',label:'+20',x:260,y:650,w:70,h:44},
+{id:'minus',label:'减投1',x:340,y:650,w:80,h:44},{id:'start',label:'开局出倍数',x:20,y:705,w:150,h:48},
 {id:'launch',label:'按住蓄力发射',x:180,y:705,w:150,h:48},{id:'ad',label:'广告补50',x:340,y:705,w:80,h:48}];
-function minusBet(){if(phase==='fly'||bet<=config.minBet)return;const dec=Math.min(5,bet-config.minBet);bet-=dec;if(phase==='add')balance+=dec;msg='已减投 '+dec+' 颗，当前投入 '+bet+' 颗'}
+function minusBet(){if(phase==='fly'||bet<=config.minBet)return;const dec=Math.min(1,bet-config.minBet);bet-=dec;if(phase==='add')balance+=dec;msg='已减投 '+dec+' 颗，当前投入 '+bet+' 颗'}
 function addBet(step){const next=Math.min(config.maxBet,bet+step),add=next-bet;
  if(phase==='add'){if(balance<add){msg='弹珠不够加投';return}balance-=add}bet=next}
 function startRound(){if(phase!=='bet')return;if(balance<bet){msg='弹珠不够，看广告补珠';return}
  balance-=bet;mult=config.multipliers[Math.floor(Math.random()*config.multipliers.length)];lit=new Set();
  while(lit.size<mult.litSlots)lit.add(Math.floor(Math.random()*config.slotCount));
- phase='add';msg='本局 '+mult.value+'x，金色加投、减投5可退，再发射'}
+ phase='add';multAt=Date.now();msg='本局 '+mult.value+'x，金色加投、减投1可退，再发射'}
 function fire(){if(phase!=='add')return;phase='fly';chargeTouch=null;
  ball={x:402,y:600,vx:0,vy:-(8.5+Math.pow(power,1.35)*5.5),r:8,mode:'channel'};power=0}
 function settle(){const idx=Math.max(0,Math.min(11,Math.floor((ball.x-38)/27)));
@@ -103,10 +103,12 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#8f0f1d';ctx.fillRe
   g.addColorStop(0,'#ffffff');g.addColorStop(.55,'#c7d3df');g.addColorStop(1,'#5f7185');
   ctx.beginPath();ctx.arc(ball.x,ball.y,ball.r,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();
   ctx.strokeStyle='#eaf4ff';ctx.lineWidth=2;ctx.stroke()}
- if(phase==='add'&&mult){ctx.fillStyle='rgba(231,84,128,.94)';roundRect(130,300,180,92,20);ctx.fill();
+ if(phase==='add'&&mult){const t=Math.min(1,(Date.now()-multAt)/350),sc=0.6+0.4*(1-Math.pow(1-t,3))+(t<1?Math.sin(t*Math.PI)*0.12:0);
+  ctx.save();ctx.translate(220,346);ctx.scale(sc,sc);ctx.translate(-220,-346);
+  ctx.fillStyle='rgba(231,84,128,.94)';roundRect(130,300,180,92,20);ctx.fill();
   ctx.strokeStyle='#ffd23f';ctx.lineWidth=4;roundRect(130,300,180,92,20);ctx.stroke();
   ctx.fillStyle='#fff';ctx.font='bold 42px sans-serif';ctx.fillText(mult.value+'x',220,345);
-  ctx.fillStyle='#ffe08a';ctx.font='bold 17px sans-serif';ctx.fillText('奖励口 '+mult.litSlots+' 个',220,374)}
+  ctx.fillStyle='#ffe08a';ctx.font='bold 17px sans-serif';ctx.fillText('奖励口 '+mult.litSlots+' 个',220,374);ctx.restore()}
  if(result&&Date.now()<resultUntil){ctx.fillStyle=result.win?'rgba(200,16,46,.92)':'rgba(40,45,60,.92)';
   roundRect(70,286,300,118,20);ctx.fill();ctx.strokeStyle='#ffd23f';ctx.lineWidth=4;roundRect(70,286,300,118,20);ctx.stroke();
   ctx.fillStyle='#fff';ctx.font='bold 44px sans-serif';ctx.fillText(result.text,220,340);
