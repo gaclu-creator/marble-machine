@@ -59,7 +59,7 @@ export class MarbleGame extends Component {
   private pins: { x: number; y: number }[] = [];
 
   onLoad() { profiler.hideStats();
-    resources.load('bg/spriteFrame', SpriteFrame, (e,f)=>{ if(f){ const n=new Node('bg'); const sp=n.addComponent(Sprite); sp.spriteFrame=f; n.addComponent(UITransform).setContentSize(720,1280); this.node.insertChild(n,0);} });
+    resources.load('bg/spriteFrame', SpriteFrame, (e,f)=>{ console.log('bg load',e,f); if(f){ const n=new Node('bg'); const sp=n.addComponent(Sprite); sp.spriteFrame=f; sp.sizeMode=Sprite.SizeMode.CUSTOM; n.addComponent(UITransform).setContentSize(720,1280); this.node.insertChild(n,0);} });
     view.setDesignResolutionSize(720, 1280, ResolutionPolicy.SHOW_ALL);
     const gn=new Node('gfx'); gn.addComponent(UITransform); this.node.addChild(gn); this.g = gn.addComponent(Graphics);
     let seed = 7;
