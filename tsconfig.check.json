@@ -1,0 +1,22 @@
+{
+  /* 仅用于命令行 tsc --noEmit 类型检查（编辑器打开项目后请用 temp/tsconfig.cocos.json） */
+  "compilerOptions": {
+    "target": "ES2018",
+    "module": "ESNext",
+    "moduleResolution": "node",
+    "lib": ["es2018", "dom"],
+    "strict": true,
+    "noImplicitAny": true,
+    "noImplicitThis": true,
+    "noUnusedLocals": true,
+    "noFallthroughCasesInSwitch": true,
+    "forceConsistentCasingInFileNames": true,
+    "experimentalDecorators": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "include": [
+    "assets/scripts/**/*.ts",
+    "node_modules/@cocos/creator-types/engine/cc.d.ts"
+  ]
+}
