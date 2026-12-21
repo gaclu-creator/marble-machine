@@ -6,7 +6,7 @@ const ox=(W-440*scale)/2,oy=(H-760*scale)/2;
 let balance=config.startBalance,bet=config.minBet,phase='bet',mult=null,lit=new Set(),ball=null,power=0,charging=false;
 let msg='先投入弹珠开局，最低5颗';let powerDir=1,chargeTouch=null,result=null,resultUntil=0,multAt=0;
 const pins=[];let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
-for(let r=0;r<11;r++)for(let i=0;i<11;i++){const px=56+i*29+(r%2?13:0)+(rnd()-.5)*8,py=198+r*34;
+for(let r=0;r<10;r++)for(let i=0;i<11;i++){const px=56+i*29+(r%2?13:0)+(rnd()-.5)*8,py=198+r*37;
  if(px<360&&py<556&&(r>0||i%2===0))pins.push({x:px,y:py})}
 const slots=Array.from({length:config.slotCount},(_,i)=>({x:42+i*27,w:24}));
 const buttons=[
@@ -22,7 +22,7 @@ function startRound(){if(phase!=='bet')return;if(balance<bet){msg='弹珠不够�
  while(lit.size<mult.litSlots)lit.add(Math.floor(Math.random()*config.slotCount));
  phase='add';multAt=Date.now();msg='本局 '+mult.value+'x，金色加投、减投1可退，再发射'}
 function fire(){if(phase!=='add')return;phase='fly';chargeTouch=null;
- ball={x:402,y:600,vx:0,vy:-(8.5+Math.pow(power,1.35)*5.5),r:8,mode:'channel'};power=0}
+ ball={x:402,y:600,vx:0,vy:-(8.5+Math.pow(power,1.35)*5.5),r:11,mode:'channel'};power=0}
 function settle(){const idx=Math.max(0,Math.min(11,Math.floor((ball.x-38)/27)));
  if(lit.has(idx)){const win=bet*mult.value;balance+=win;msg='进奖励口！出珠 '+win+' 颗';result={win:true,text:'中奖！',sub:'出珠 '+win+' 颗'}}
  else{msg='没进奖励口，本局投入输掉';result={win:false,text:'没中奖',sub:'投入 '+bet+' 颗输掉'}}
@@ -47,9 +47,9 @@ function stepBall(dt){if(!ball)return;dt=Math.min(2,Math.max(.5,dt||1));
  if(ball.x>362&&ball.y>180){ball.x=362;ball.vx=-Math.abs(ball.vx)*0.86}
  if(ball.y<42){ball.y=42;ball.vy=Math.abs(ball.vy)*0.8}
  for(const p of pins){const dx=ball.x-p.x,dy=ball.y-p.y,d=Math.hypot(dx,dy);
-  if(d<12&&d>0){const nx=dx/d,ny=dy/d,dot=ball.vx*nx+ball.vy*ny;
+  if(d<15&&d>0){const nx=dx/d,ny=dy/d,dot=ball.vx*nx+ball.vy*ny;
    if(dot<0){ball.vx-=1.88*dot*nx;ball.vy-=1.88*dot*ny;const tx=-ny,ty=nx,tan=ball.vx*tx+ball.vy*ty;ball.vx-=tan*0.06*tx;ball.vy-=tan*0.06*ty;ball.vx+=(Math.random()-0.5)*0.12}
-   ball.x=p.x+nx*12;ball.y=p.y+ny*12}}}
+   ball.x=p.x+nx*15;ball.y=p.y+ny*15}}}
  if(ball.x<48){ball.x=48;ball.vx=Math.abs(ball.vx)*0.86}
  if(ball.x>362){ball.x=362;ball.vx=-Math.abs(ball.vx)*0.86}
  ball.still=(Math.hypot(ball.vx,ball.vy)<0.8)?(ball.still||0)+1:0;
@@ -80,9 +80,9 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#8f0f1d';ctx.fillRe
  ctx.beginPath();ctx.moveTo(40,190);ctx.lineTo(40,560);ctx.stroke();
  ctx.beginPath();ctx.moveTo(370,190);ctx.lineTo(370,560);ctx.stroke();
  const pinColors=['#1e88e5','#fdd835','#43a047','#fb8c00'];
- pins.forEach((p,i)=>{ctx.beginPath();ctx.arc(p.x,p.y,7,0,Math.PI*2);
+ pins.forEach((p,i)=>{ctx.beginPath();ctx.arc(p.x,p.y,4,0,Math.PI*2);
   ctx.fillStyle=pinColors[i%4];ctx.fill();ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=2;ctx.stroke();
-  ctx.beginPath();ctx.arc(p.x-2,p.y-2,2,0,Math.PI*2);ctx.fillStyle='rgba(255,255,255,.9)';ctx.fill()});
+  ctx.beginPath();ctx.arc(p.x-1,p.y-1,1.5,0,Math.PI*2);ctx.fillStyle='rgba(255,255,255,.9)';ctx.fill()});
  slots.forEach((s,i)=>{let on=lit.has(i),cx=s.x+s.w/2;
   ctx.fillStyle=on?'#e5232e':'#ffb3c1';ctx.strokeStyle='#c8102e';ctx.lineWidth=1.5;
   ctx.beginPath();ctx.moveTo(cx-12,606);ctx.quadraticCurveTo(cx-13,578,cx-6,586);
