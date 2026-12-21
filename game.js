@@ -127,7 +127,7 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#8f0f1d';ctx.fillRe
   ctx.fillText(b.id.startsWith('bet')&&phase==='add'?'加投'+b.label:b.label,b.x+b.w/2,b.y+b.h/2+6)}
  if(charging){ctx.fillStyle='#c8102e';ctx.font='bold 14px sans-serif';ctx.fillText('松开发射，滑出按钮取消',220,642)}
 }
-let lastTs=0;function loop(ts){const dt=lastTs?(ts-lastTs)/16.667:1;lastTs=ts||0;stepBall(dt);draw();requestAnimationFrame(loop)}
+let lastTs=0,acc=0;function loop(ts){if(lastTs)acc+=Math.min(50,ts-lastTs);lastTs=ts||0;while(acc>=16.667){stepBall(1);acc-=16.667}draw();requestAnimationFrame(loop)}
 function hit(t){const p={x:(t.clientX-ox)/scale,y:(t.clientY-oy)/scale};
  return buttons.find(b=>p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h)}
 wx.onTouchStart(e=>{const b=hit(e.touches[0]);if(!b)return;
