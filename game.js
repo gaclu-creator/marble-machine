@@ -21,7 +21,7 @@ function addBet(step){const next=Math.min(config.maxBet,bet+step),add=next-bet;
 function startRound(){if(phase!=='bet')return;if(balance<bet){msg='弹珠不够，看广告补珠';return}
  balance-=bet;mult=config.multipliers[Math.floor(Math.random()*config.multipliers.length)];lit=new Set();
  while(lit.size<mult.litSlots)lit.add(Math.floor(Math.random()*config.slotCount));
- phase='add';multAt=Date.now();msg='本局 '+mult.value+'x，金色加投、减投1可退，再发射'}
+ phase='add';multAt=Date.now();msg='倍数滚动中…'}
 function fire(){if(phase!=='add')return;phase='fly';chargeTouch=null;
  ball={x:400,y:600,launchPower:power,vx:0,vy:-(8.5+Math.pow(power,1.35)*5.5),r:10,mode:'channel'};power=0}
 function settle(){const idx=Math.max(0,Math.min(9,Math.floor((ball.x-34)/35.2)));
@@ -67,8 +67,8 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#8f0f1d';ctx.fillRe
  ctx.fillStyle='rgba(255,255,255,.85)';roundRect(28,66,384,52,16);ctx.fill();
  ctx.strokeStyle='#ffb3c1';ctx.lineWidth=1.5;roundRect(28,66,384,52,16);ctx.stroke();
  ctx.fillStyle='#7a1745';ctx.font='bold 18px sans-serif';
- ctx.fillText('弹珠 '+balance+'    投入 '+bet+'    倍数 '+(mult?mult.value+'x':'?'),220,90);
- ctx.fillStyle='#a05a7a';ctx.font='14px sans-serif';ctx.fillText(msg,220,110);
+ ctx.fillText('弹珠 '+balance+'    投入 '+bet+'    倍数 '+(mult&&Date.now()-multAt>=1200?mult.value+'x':'?'),220,90);
+ ctx.fillStyle='#a05a7a';ctx.font='14px sans-serif';ctx.fillText(phase==='add'&&mult&&Date.now()-multAt>=1200?'本局 '+mult.value+'x，金色加投、减投1可退，再发射':msg,220,110);
  let board=ctx.createLinearGradient(0,128,0,632);board.addColorStop(0,'rgba(255,255,255,.55)');board.addColorStop(1,'rgba(255,240,245,.62)');
  ctx.fillStyle=board;roundRect(24,128,392,504,24);ctx.fill();
  ctx.strokeStyle='#ffb3c1';ctx.lineWidth=3;roundRect(24,128,392,504,24);ctx.stroke();
@@ -84,7 +84,7 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#8f0f1d';ctx.fillRe
   ctx.fillStyle=pinColors[i%4];ctx.fill();ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=1;ctx.stroke();
   ctx.beginPath();ctx.arc(p.x-1,p.y-1,1.5,0,Math.PI*2);ctx.fillStyle='rgba(255,255,255,.9)';ctx.fill()});
  const candy=['#ff5a7a','#ff9f43','#ffd23f','#6bcb77','#4d96ff','#9b5de5','#ff5a7a','#ff9f43','#ffd23f','#6bcb77'];
- slots.forEach((s,i)=>{let on=lit.has(i),cx=s.x+s.w/2;
+ slots.forEach((s,i)=>{let on=lit.has(i)&&Date.now()-multAt>=1200,cx=s.x+s.w/2;
   if(on){ctx.shadowColor=candy[i];ctx.shadowBlur=18}
   const g=ctx.createLinearGradient(cx,566,cx,612);g.addColorStop(0,'#ffffff');g.addColorStop(.25,candy[i]);g.addColorStop(1,candy[i]);
   ctx.fillStyle=g;ctx.strokeStyle=on?'#ffffff':'rgba(255,255,255,.9)';ctx.lineWidth=on?4:2;
