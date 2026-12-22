@@ -92,11 +92,35 @@ export class MarbleGame extends Component {
   private cardShowR: 'common' | 'rare' | 'epic' = 'common'; // 本局最高稀有度（决定演出规格）
   private audioCtx: any = null; private lastPinSound = 0;
 
+  // ---------- 本地存档（弹珠余额 + 卡片图鉴，刷新/重进不丢） ----------
+  private saveKey = 'lucky-marble-save-v1';
+  private loadSave() {
+    try {
+      const wx = (globalThis as any).wx;
+      const raw = wx?.getStorageSync ? wx.getStorageSync(this.saveKey) : (globalThis as any).localStorage?.getItem(this.saveKey);
+      if (!raw) return;
+      const d = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      const num = (v: any) => (Number.isFinite(v) && v >= 0 ? Math.floor(v) : null);
+      const bal = num(d?.balance); if (bal !== null) this.balance = bal;
+      const cards = num(d?.cards); if (cards !== null) this.cards = cards;
+      if (d?.cardsR) for (const k of ['common', 'rare', 'epic'] as const) { const v = num(d.cardsR[k]); if (v !== null) this.cardsR[k] = v; }
+      if (Array.isArray(d?.cardInv)) this.cardInv = CARD_DEFS.map((_, i) => num(d.cardInv[i]) ?? 0);
+    } catch (e) { /* 存档损坏时按新档开局，不挡游戏 */ }
+  }
+  private saveGame() {
+    try {
+      const data = JSON.stringify({ balance: this.balance, cards: this.cards, cardsR: this.cardsR, cardInv: this.cardInv });
+      const wx = (globalThis as any).wx;
+      if (wx?.setStorageSync) wx.setStorageSync(this.saveKey, data);
+      else (globalThis as any).localStorage?.setItem(this.saveKey, data);
+    } catch (e) { /* 存档失败不影响本局 */ }
+  }
+
   // FIXED_WIDTH 下可视宽度恒为 720 设计像素、高度随屏幕比例变化；pad 为上下超出 1280 的部分（游戏坐标单位）
   private visH() { return view.getVisibleSize().height; }
   private padV() { return Math.max(0, (this.visH() - 1280) / S / 2); }
 
-  onLoad() { profiler.hideStats();
+  onLoad() { profiler.hideStats(); this.loadSave();
     // bg.jpg 的导入类型是 texture（没有 spriteFrame 子资源），所以加载 texture 后运行时构造 SpriteFrame
     resources.load('bg/texture', Texture2D, (e, tex) => {
       if (!tex) { console.warn('背景图加载失败', e); return; }
@@ -181,21 +205,21 @@ export class MarbleGame extends Component {
     if (this.phase === 'fly' || this.bet <= CONFIG.minBet) return;
     const dec = Math.min(1, this.bet - CONFIG.minBet);
     this.bet -= dec;
-    if (this.phase === 'add') this.balance += dec;
+    if (this.phase === 'add') { this.balance += dec; this.saveGame(); }
     this.msg = '已减投 ' + dec + ' 颗，当前投入 ' + this.bet + ' 颗';
   }
   private addBet(step: number) {
     const next = Math.min(CONFIG.maxBet, this.bet + step), add = next - this.bet;
     if (this.phase === 'add') {
       if (this.balance < add) { this.msg = '弹珠不够加投'; return; }
-      this.balance -= add;
+      this.balance -= add; this.saveGame();
     }
     this.bet = next;
   }
   private startRound() {
     if (this.phase !== 'bet') return;
     if (this.balance < this.bet) { this.msg = '弹珠不够，看广告补珠'; return; }
-    this.balance -= this.bet;
+    this.balance -= this.bet; this.saveGame(); this.cardGain = 0; // 新局先清上一局卡片数，防残留演出
     let roll = Math.random() * CONFIG.multipliers.reduce((s, m) => s + m.weight, 0); // 按权重抽倍数
     this.mult = CONFIG.multipliers[CONFIG.multipliers.length - 1];
     for (const m of CONFIG.multipliers) { roll -= m.weight; if (roll < 0) { this.mult = m; break; } }
@@ -248,13 +272,14 @@ export class MarbleGame extends Component {
       this.sfxWin(); if (cardGain > 0) setTimeout(() => this.sfxCard(), 2300);
       this.result = { win: true, text: '中奖！', sub: '出珠 ' + win + ' 颗' + (cardGain > 0 ? ' · 卡片 +' + cardGain : '') };
     } else {
+      this.cardGain = 0; this.cardGainR = { common: 0, rare: 0, epic: 0 }; // 输局清本局卡片数，防上一局抽卡演出残留重播
       this.sfxLose();
       this.msg = '没进奖励口，本局投入输掉';
       this.result = { win: false, text: '没中奖', sub: '投入 ' + this.bet + ' 颗输掉' };
     }
     this.resultUntil = Math.max(Date.now(), this.multAt + 2600) + 2200; // 排在倍数弹窗完全消失之后，保留完整展示窗口
     if (this.cardGain > 0) this.cardAt = this.resultUntil; // 抽卡演出排在结算框完全结束之后
-    this.ball = null; this.phase = 'bet'; this.bet = CONFIG.minBet; this.mult = null; this.lit.clear();
+    this.ball = null; this.phase = 'bet'; this.bet = CONFIG.minBet; this.mult = null; this.lit.clear(); this.saveGame();
   }
   private stepBall() {
     const ball = this.ball;
@@ -381,7 +406,7 @@ export class MarbleGame extends Component {
     this.pressedId = e.getID() ?? -1;
     if (b.id === 'launch' && (this.phase === 'add' || this.ball?.mode === 'wait')) { this.charging = true; this.power = 0; this.powerDir = 1; this.chargeTouchId = e.getID() ?? -1; }
     else if (b.id === 'start') this.startRound();
-    else if (b.id === 'ad') { this.balance += CONFIG.adReward; this.msg = '广告占位，补珠 ' + CONFIG.adReward + ' 颗'; }
+    else if (b.id === 'ad') { this.balance += CONFIG.adReward; this.saveGame(); this.msg = '广告占位，补珠 ' + CONFIG.adReward + ' 颗'; }
     else if (b.id === 'minus') this.minusBet();
     else if (b.id.startsWith('bet') && this.phase !== 'fly') this.addBet(Number(b.id.slice(3)));
   }
