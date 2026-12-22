@@ -90,6 +90,7 @@ export class MarbleGame extends Component {
   private cardShowId = 0;                                    // 本局演出展示的卡 id（最高稀有度那张）
   private cardGainR = { common: 0, rare: 0, epic: 0 };      // 本局各稀有度张数
   private cardShowR: 'common' | 'rare' | 'epic' = 'common'; // 本局最高稀有度（决定演出规格）
+  private audioCtx: any = null; private lastPinSound = 0;
 
   // FIXED_WIDTH 下可视宽度恒为 720 设计像素、高度随屏幕比例变化；pad 为上下超出 1280 的部分（游戏坐标单位）
   private visH() { return view.getVisibleSize().height; }
@@ -137,6 +138,29 @@ export class MarbleGame extends Component {
     input.off(Input.EventType.TOUCH_CANCEL, this.onTouchCancel, this);
   }
 
+  // ---------- 音效与震动（合成音，无音频资源依赖） ----------
+  private tone(freq: number, dur = 0.08, delay = 0, vol = 0.12) {
+    try {
+      if (!this.audioCtx) {
+        const wx = (globalThis as any).wx;
+        if (wx?.createWebAudioContext) this.audioCtx = wx.createWebAudioContext(); // 微信小游戏
+        else { const AC = (globalThis as any).AudioContext || (globalThis as any).webkitAudioContext; if (!AC) return; this.audioCtx = new AC(); }
+      }
+      if (this.audioCtx.state === 'suspended') this.audioCtx.resume();
+      const t0 = this.audioCtx.currentTime + delay;
+      const o = this.audioCtx.createOscillator(), g = this.audioCtx.createGain();
+      o.type = 'sine'; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+      o.connect(g); g.connect(this.audioCtx.destination); o.start(t0); o.stop(t0 + dur);
+    } catch (e) { /* 无音频环境时静默 */ }
+  }
+  private vibrate(ms = 30) { try { const wx = (globalThis as any).wx; if (wx?.vibrateShort) wx.vibrateShort({ type: ms > 50 ? 'heavy' : 'light' }); else if ((globalThis as any).navigator?.vibrate) (globalThis as any).navigator.vibrate(ms); } catch (e) {} }
+  private sfxLaunch() { this.tone(520, 0.12); this.tone(780, 0.12, 0.07); this.vibrate(30); }
+  private sfxPin() { const now = Date.now(); if (now - this.lastPinSound < 70) return; this.lastPinSound = now; this.tone(900 + Math.random() * 500, 0.04, 0, 0.05); }
+  private sfxWin() { [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.16, i * 0.09, 0.14)); this.vibrate(80); }
+  private sfxLose() { this.tone(320, 0.18); this.tone(220, 0.24, 0.12); this.vibrate(50); }
+  private sfxCard() { [784, 988, 1318].forEach((f, i) => this.tone(f, 0.18, i * 0.1, 0.13)); this.vibrate(60); }
+
   // ---------- 玩法（与原生版一致） ----------
   private minusBet() {
     if (this.phase === 'fly' || this.bet <= CONFIG.minBet) return;
@@ -177,6 +201,7 @@ export class MarbleGame extends Component {
       this.ball = { x: 400, y: 600, vx: 0, vy, r: 10, mode: 'channel', angle: 0, speed: 0, still: 0, px: 400, py: 600, wallT: 0, slotIdx: 0, slotT: 0 };
     }
     this.power = 0;
+    this.sfxLaunch();
   }
   private settle() {
     const ball = this.ball!, mult = this.mult!;
@@ -205,8 +230,10 @@ export class MarbleGame extends Component {
       this.cardShowR = best;
       this.cardFromX = 34 + idx * 35.2 + 16;
       this.msg = '进奖励口！出珠 ' + win + ' 颗' + (cardGain > 0 ? '，卡片 +' + cardGain : '');
+      this.sfxWin(); if (cardGain > 0) setTimeout(() => this.sfxCard(), 2300);
       this.result = { win: true, text: '中奖！', sub: '出珠 ' + win + ' 颗' + (cardGain > 0 ? ' · 卡片 +' + cardGain : '') };
     } else {
+      this.sfxLose();
       this.msg = '没进奖励口，本局投入输掉';
       this.result = { win: false, text: '没中奖', sub: '投入 ' + this.bet + ' 颗输掉' };
     }
@@ -270,7 +297,7 @@ export class MarbleGame extends Component {
             const tx = -ny, ty = nx, tan = ball.vx * tx + ball.vy * ty;
             ball.vx -= tan * 0.06 * tx; ball.vy -= tan * 0.06 * ty;
             ball.vx += (Math.random() - 0.5) * 0.3;
-            ball.x = p.x + nx * 15.5; ball.y = p.y + ny * 15.5; // 仅正常反弹时回推环位
+            ball.x = p.x + nx * 15.5; ball.y = p.y + ny * 15.5; this.sfxPin(); // 仅正常反弹时回推环位
           }
           // 骑在钉顶近乎静止时顺势向低侧滚落，避免长时间平衡抖动
           if (ball.x >= 59 && ball.x <= 355 && Math.abs(ball.vx) < 0.6 && ball.y < p.y - 6) ball.vx += (ball.x <= p.x ? -1 : 1) * 0.12;
