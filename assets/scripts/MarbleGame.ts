@@ -125,6 +125,8 @@ export class MarbleGame extends Component {
       const px = 60 + i * 40 + (r % 2 ? 16 : 0) + (rnd() - 0.5) * 6, py = 202 + r * 48;
       this.pins.push({ x: px, y: py });
     }
+    const wxAny = (globalThis as any).wx;
+    if (wxAny?.onShow) wxAny.onShow(() => this.ensureAudio()); // 切回前台自愈音频
     input.on(Input.EventType.TOUCH_START, this.onTouchStart, this);
     input.on(Input.EventType.TOUCH_MOVE, this.onTouchMove, this);
     input.on(Input.EventType.TOUCH_END, this.onTouchEnd, this);
@@ -139,14 +141,27 @@ export class MarbleGame extends Component {
   }
 
   // ---------- 音效与震动（合成音，无音频资源依赖） ----------
-  private tone(freq: number, dur = 0.08, delay = 0, vol = 0.12) {
+  private ensureAudio(): boolean {
+    // 中断自愈：closed 直接重建；suspended/interrupted（切后台、来电、锁屏后常见）尝试 resume，失败则重建
     try {
+      if (this.audioCtx && this.audioCtx.state === 'closed') this.audioCtx = null;
       if (!this.audioCtx) {
         const wx = (globalThis as any).wx;
         if (wx?.createWebAudioContext) this.audioCtx = wx.createWebAudioContext(); // 微信小游戏
-        else { const AC = (globalThis as any).AudioContext || (globalThis as any).webkitAudioContext; if (!AC) return; this.audioCtx = new AC(); }
+        else { const AC = (globalThis as any).AudioContext || (globalThis as any).webkitAudioContext; if (!AC) return false; this.audioCtx = new AC(); }
+        const ctx = this.audioCtx;
+        if (ctx.addEventListener) ctx.addEventListener('statechange', () => { if (ctx.state === 'interrupted' || ctx.state === 'suspended') ctx.resume?.().catch?.(() => {}); });
       }
-      if (this.audioCtx.state === 'suspended') this.audioCtx.resume();
+      if (this.audioCtx.state === 'suspended' || this.audioCtx.state === 'interrupted') {
+        const r = this.audioCtx.resume?.();
+        if (r?.catch) r.catch(() => { this.audioCtx = null; }); // resume 失败：丢弃，下次发声重建
+      }
+      return !!this.audioCtx;
+    } catch (e) { this.audioCtx = null; return false; }
+  }
+  private tone(freq: number, dur = 0.08, delay = 0, vol = 0.12) {
+    try {
+      if (!this.ensureAudio()) return;
       const t0 = this.audioCtx.currentTime + delay;
       const o = this.audioCtx.createOscillator(), g = this.audioCtx.createGain();
       o.type = 'sine'; o.frequency.value = freq;
