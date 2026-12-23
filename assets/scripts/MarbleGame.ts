@@ -23,7 +23,7 @@ const CONFIG = {
   ],
 };
 
-interface Ball { x: number; y: number; vx: number; vy: number; r: number; mode: string; angle: number; speed: number; still: number; px: number; py: number; wallT: number; slotIdx: number; slotT: number; }
+interface Ball { x: number; y: number; vx: number; vy: number; r: number; mode: string; angle: number; speed: number; still: number; px: number; py: number; wallT: number; slotIdx: number; slotT: number; sqx: number; sqy: number; sqa0: number; sqa1: number; sqt: number; sqdur: number; }
 interface Btn { id: string; label: string; x: number; y: number; w: number; h: number; }
 
 // 猪猪卡全集：8 张一套，出卡时在对应稀有度内随机抽取
@@ -237,7 +237,7 @@ export class MarbleGame extends Component {
       this.ball!.vy = vy; this.ball!.vx = 0; this.ball!.y = 600; this.ball!.mode = 'channel';
     } else {
       this.phase = 'fly';
-      this.ball = { x: 400, y: 600, vx: 0, vy, r: 10, mode: 'channel', angle: 0, speed: 0, still: 0, px: 400, py: 600, wallT: 0, slotIdx: 0, slotT: 0 };
+      this.ball = { x: 400, y: 600, vx: 0, vy, r: 10, mode: 'channel', angle: 0, speed: 0, still: 0, px: 400, py: 600, wallT: 0, slotIdx: 0, slotT: 0, sqx: 0, sqy: 0, sqa0: 0, sqa1: 0, sqt: 0, sqdur: 0 };
     }
     this.power = 0;
     this.sfxLaunch();
@@ -310,6 +310,15 @@ export class MarbleGame extends Component {
       return;
     }
     if (ball.mode === 'slot') { this.stepSlot(ball); return; }
+    if (ball.mode === 'squeeze') {
+      // 沿钉面圆弧滑出夹缝：位置连续，不瞬移
+      ball.sqt++;
+      const t = Math.min(1, ball.sqt / ball.sqdur), e = t * t * (3 - 2 * t);
+      const a = ball.sqa0 + (ball.sqa1 - ball.sqa0) * e;
+      ball.x = ball.sqx + Math.cos(a) * 15.5; ball.y = ball.sqy + Math.sin(a) * 15.5;
+      if (t >= 1) { ball.mode = 'drop'; ball.vx = ball.sqx < 200 ? 1.8 : -1.8; ball.vy = Math.max(ball.vy, 1.2); }
+      return;
+    }
     for (let k = 0; k < 6; k++) {
       // 子步限速11：每子步最多走1.83，远小于碰撞半径15.5，不会跳过钉子
       const sp0 = Math.hypot(ball.vx, ball.vy);
@@ -331,11 +340,20 @@ export class MarbleGame extends Component {
           ball.x = p.x + nx * 15.5; ball.y = p.y + ny * 15.5; // 推出到碰撞环
           // 推出后撞墙（左墙间隙小于碰撞距离）：贴墙沿钉面滑到环上，选下落侧
           if (ball.x < 52 || ball.x > 380) {
-            // 墙与边缘钉间隙小于球径，物理上过不去：从钉的台内侧环面弹出，防楔死/穿钉/贴墙直落
-            const dy2 = Math.max(-15.5, Math.min(15.5, ball.y - p.y));
-            const dxr = Math.sqrt(Math.max(0, 15.5 * 15.5 - dy2 * dy2));
-            if (ball.x < 52) { ball.x = p.x + dxr; ball.vx = Math.max(ball.vx, 1.8); }
-            else { ball.x = p.x - dxr; ball.vx = Math.min(ball.vx, -1.8); }
+            // 墙钉夹缝过不去：沿钉面圆弧滑到台内侧（连续运动防瞬移跳变），防楔死/穿钉
+            const left = ball.x < 52;
+            ball.sqx = p.x; ball.sqy = p.y;
+            const wx = left ? 52 : 380;
+            const wy = p.y + (dy >= 0 ? 1 : -1) * Math.sqrt(Math.max(0, 15.5 * 15.5 - (wx - p.x) * (wx - p.x)));
+            ball.x = wx; ball.y = wy; // 起点取贴墙环上最近点，跳变最小
+            ball.sqa0 = Math.atan2(wy - p.y, wx - p.x);
+            // 终点为台内侧环面，绕行方向选来侧（上方来绕顶，下方来绕底）
+            let end = left ? 0 : Math.PI;
+            if (dy < 0) { while (end > ball.sqa0) end -= Math.PI * 2; }
+            else { while (end < ball.sqa0) end += Math.PI * 2; }
+            ball.sqa1 = end; ball.sqt = 0;
+            ball.sqdur = Math.max(6, Math.round(Math.abs(end - ball.sqa0) * 15.5 / 3));
+            ball.mode = 'squeeze';
           }
           const dot = ball.vx * nx + ball.vy * ny;
           if (dot < 0) {
@@ -348,6 +366,7 @@ export class MarbleGame extends Component {
         }
       }
     }
+    if (ball.mode === 'squeeze') { ball.px = ball.x; ball.py = ball.y; return; }
     if (ball.x < 52) { ball.x = 52; ball.vx = Math.abs(ball.vx) * 0.5; }
     if (ball.x > 380) { ball.x = 380; ball.vx = -Math.abs(ball.vx) * 0.5; }
     const moved = Math.hypot(ball.x - ball.px, ball.y - ball.py);
