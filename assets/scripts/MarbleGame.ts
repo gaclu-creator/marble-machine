@@ -307,8 +307,8 @@ export class MarbleGame extends Component {
     }
     if (ball.mode === 'arc') {
       ball.speed = Math.max(1.8, ball.speed - 0.025 * dt);
-      ball.angle -= Math.min(0.14, ball.speed / 28) * dt; // 弯道限速：强力珠也从容滑过弯道（≥11帧），出弯恢复原速不损能量
-      if (ball.angle <= -Math.PI / 2) { ball.x = 372; ball.y = 148; ball.mode = 'exit'; ball.vx = -(2 + 7 * ball.launchPower); ball.vy = 0; } // 蓄力决定出口位置：横轨末端360-120×蓄力（弱力靠右、满力靠左，相差约84px），出弯速度-(2+7×蓄力)，满力出弯速度9、弱力约4.8，MAX有飞出感，到轨末抛射入钉阵
+      ball.angle -= Math.min(0.35, ball.speed / 28) * dt; // 角速度=线速度/弯道半径28（物理关系），上限防单帧跳变
+      if (ball.angle <= -Math.PI / 2) { ball.x = 372; ball.y = 148; ball.mode = 'exit'; ball.vx = -(2 + 7 * ball.launchPower); ball.vy = 0; } // 蓄力决定出口位置：横轨末端360-120×蓄力（弱力靠右、满力靠左，相差约84px），出弯速度随蓄力初速增大，满力约9、弱力约4.8，到轨末抛射入钉阵
       else { ball.x = 372 + Math.cos(ball.angle) * 28; ball.y = 176 + Math.sin(ball.angle) * 28; }
       return;
     }
@@ -686,7 +686,7 @@ export class MarbleGame extends Component {
     }
 
     // MAX蓄力拖尾：满力出弯时速度线残影，强化一刹那飞出来的感觉
-    if (this.ball && this.ball.launchPower > 0.9 && (this.ball.mode === 'exit' || this.ball.mode === 'drop')) {
+    if (this.ball && this.ball.launchPower > 0.9 && (this.ball.mode === 'channel' || this.ball.mode === 'arc' || this.ball.mode === 'exit' || this.ball.mode === 'drop')) {
       for (let i = 1; i <= 3; i++) this.circle(this.ball.x - this.ball.vx * i * 1.6, this.ball.y - this.ball.vy * i * 1.6, 10 - i * 2, C('#ff6d93', 90 - i * 25));
     }
     // 小猪珠（落口时下沉并淡出）
