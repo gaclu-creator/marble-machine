@@ -10,7 +10,7 @@ const Y = (y: number) => (380 - y) * S;
 
 const CONFIG = {
   minBet: 5, maxBet: 50, startBalance: 100, adReward: 50, slotCount: 10,
-  cardPerCard: 32, // 单局每奖励 32 颗弹珠出一张卡片
+  cardPerCard: 32, // 单局净赢每满 32 颗出一张卡片
   rarities: [ // 卡片稀有度出率（每张独立掷）
     { key: 'common', rate: 0.80 },
     { key: 'rare', rate: 0.15 },
@@ -341,7 +341,7 @@ export class MarbleGame extends Component {
           // 推出后贴墙（阈值比墙线放宽2px：环缘蹭踏带的推出点常差零点几px不满足墙线，会形成墙+钉环悬停搁浅）
           if (ball.x < 54 || ball.x > 378) {
             // 墙钉夹缝过不去：沿钉面圆弧滑到台内侧（连续运动防瞬移跳变），防楔死/穿钉
-            const left = ball.x < 52;
+            const left = ball.x < 54; // 与放宽阈值一致，否则52~54会被误判右墙瞬移
             ball.sqx = p.x; ball.sqy = p.y;
             const wx = left ? 52 : 380;
             const wy = p.y + (dy >= 0 ? 1 : -1) * Math.sqrt(Math.max(0, 15.5 * 15.5 - (wx - p.x) * (wx - p.x)));
@@ -841,7 +841,7 @@ export class MarbleGame extends Component {
         this.drawCard(bx, by, 0.92, own ? 255 : 60, d.rarity, own ? this.cardInv[i] : 0, i);
         this.text(own ? d.name : '？？？', bx, by - 36, 12, own ? C('#7a1745') : C('#a05a7a', 150), false);
       }
-      this.text('单局奖励每满 32 颗出 1 张 · 稀有度 80% / 15% / 5%', 220, 286, 11, C('#a05a7a'), false);
+      this.text('单局净赢每满 32 颗出 1 张 · 稀有度 80% / 15% / 5%', 220, 286, 11, C('#a05a7a'), false);
     }
 
     // 预计奖励徽章：机台面板顶部空白带，徽章底色+描边与普通提示行明确区分，随投入实时更新
