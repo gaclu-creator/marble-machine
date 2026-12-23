@@ -292,13 +292,14 @@ export class MarbleGame extends Component {
       if (ball.y <= 176) { ball.mode = 'arc'; ball.angle = 0; ball.speed = Math.max(2.2, Math.abs(ball.vy)); }
       else if (ball.vy >= 0 && ball.y >= 600) { // 力度不足：滑回发射口原地等候，待玩家再次发射（不消耗弹珠）
         ball.x = 400; ball.y = 600; ball.vx = 0; ball.vy = 0; ball.still = 0; ball.mode = 'wait';
+        this.msg = '力量太小滑回来了，蓄到 30% 以上再松手'; // 临界约 28%，提示留余量；不扣弹珠可原地重发
       }
       return;
     }
     if (ball.mode === 'arc') {
       ball.speed = Math.max(1.8, ball.speed - 0.025 * dt);
       ball.angle -= Math.min(0.14, ball.speed / 28) * dt; // 弯道限速：强力珠也从容滑过弯道（≥11帧），出弯恢复原速不损能量
-      if (ball.angle <= -Math.PI / 2) { ball.x = 372; ball.y = 148; ball.mode = 'exit'; ball.vx = -Math.max(2.6, ball.speed); ball.vy = 0; } // 出口速度=弧道末端切向速度（能量守恒）；横速下限 2.6：出弯更快离开右缘窄带，消除贴边竖落观感
+      if (ball.angle <= -Math.PI / 2) { ball.x = 372; ball.y = 148; ball.mode = 'exit'; ball.vx = -Math.min(11, Math.max(2.6, ball.speed)); ball.vy = 0; } // 出弯限速11防加速感；横速下限2.6离开右缘窄带
       else { ball.x = 372 + Math.cos(ball.angle) * 28; ball.y = 176 + Math.sin(ball.angle) * 28; }
       return;
     }
@@ -310,37 +311,40 @@ export class MarbleGame extends Component {
     }
     if (ball.mode === 'slot') { this.stepSlot(ball); return; }
     for (let k = 0; k < 6; k++) {
+      // 子步限速11：每子步最多走1.83，远小于碰撞半径15.5，不会跳过钉子
+      const sp0 = Math.hypot(ball.vx, ball.vy);
+      if (sp0 > 11) { ball.vx *= 11 / sp0; ball.vy *= 11 / sp0; }
       ball.vy += 0.03 * dt; ball.vx *= 0.9995; ball.vy *= 0.9995;
       ball.x += ball.vx * dt / 6; ball.y += ball.vy * dt / 6;
-      if (ball.x < 52) { ball.x = 52; ball.vx = Math.abs(ball.vx) * 0.5; }
-      if (ball.x > 380 && ball.y > 180) { ball.x = 380; ball.vx = -Math.abs(ball.vx) * 0.5; } // 右墙 380：9 号口可落（3000 次模拟验证分布 7.4~12.4%）
-      if (ball.y < 158) { ball.y = 158; ball.vy = Math.abs(ball.vy) * 0.55; }
-      for (const p of this.pins) {
-        const dx = ball.x - p.x, dy = ball.y - p.y, d = Math.hypot(dx, dy);
-        if (d < 15.5 && d > 0) {
-          const nx = dx / d, ny = dy / d, dot = ball.vx * nx + ball.vy * ny;
-          if (ball.x < 59 || ball.x > 368) {
-            // 贴墙撞钉：上半环沿表面向台内下方滑落（速度每子步重置，杜绝回推与墙钳打架导致的夹缝卡死）；下半环直接斜滑离开
-            const inw = ball.x < 59 ? 1 : -1;
-            if (ny < 0.3) {
-              let tx = -ny, ty = nx;
-              if (ty < 0) { tx = -tx; ty = -ty; }
-              const sp = Math.max(Math.hypot(ball.vx, ball.vy), 1.4) * 0.9;
-              const mx = tx * 0.8 + inw * 0.5, my = ty * 0.8 + 0.3, ml = Math.hypot(mx, my) || 1;
-              ball.vx = mx / ml * sp; ball.vy = my / ml * sp;
-            } else {
-              ball.vy = Math.max(ball.vy, 1.4);
-              if (Math.abs(ball.vx) < 1.6) ball.vx += inw * 0.3;
-            }
-          } else if (dot < 0) {
+      if (ball.x >= 379 && ball.y > 180) { ball.vx = Math.min(ball.vx, -1.5); } // 右墙引导防垂直直落进10号口
+      // 统一碰撞：所有钉都位置推出+反弹，墙与钉迭代求解，防贴墙穿钉/夹死
+      for (let iter = 0; iter < 3; iter++) {
+        if (ball.x < 52) { ball.x = 52; if (ball.vx < 0) ball.vx = -ball.vx * 0.5; }
+        if (ball.x > 380 && ball.y > 180) { ball.x = 380; if (ball.vx > 0) ball.vx = -ball.vx * 0.5; }
+        if (ball.y < 158) { ball.y = 158; if (ball.vy < 0) ball.vy = -ball.vy * 0.55; }
+        for (const p of this.pins) {
+          let dx = ball.x - p.x, dy = ball.y - p.y;
+          let d = Math.hypot(dx, dy);
+          if (d >= 15.5) continue;
+          if (d === 0) { dx = 0; dy = -1; d = 1; }
+          const nx = dx / d, ny = dy / d;
+          ball.x = p.x + nx * 15.5; ball.y = p.y + ny * 15.5; // 推出到碰撞环
+          // 推出后撞墙（左墙间隙小于碰撞距离）：贴墙沿钉面滑到环上，选下落侧
+          if (ball.x < 52 || ball.x > 380) {
+            // 墙与边缘钉间隙小于球径，物理上过不去：从钉的台内侧环面弹出，防楔死/穿钉/贴墙直落
+            const dy2 = Math.max(-15.5, Math.min(15.5, ball.y - p.y));
+            const dxr = Math.sqrt(Math.max(0, 15.5 * 15.5 - dy2 * dy2));
+            if (ball.x < 52) { ball.x = p.x + dxr; ball.vx = Math.max(ball.vx, 1.8); }
+            else { ball.x = p.x - dxr; ball.vx = Math.min(ball.vx, -1.8); }
+          }
+          const dot = ball.vx * nx + ball.vy * ny;
+          if (dot < 0) {
             ball.vx -= 1.5 * dot * nx; ball.vy -= 1.5 * dot * ny;
             const tx = -ny, ty = nx, tan = ball.vx * tx + ball.vy * ty;
             ball.vx -= tan * 0.06 * tx; ball.vy -= tan * 0.06 * ty;
-            ball.vx += (Math.random() - 0.5) * 0.3;
-            ball.x = p.x + nx * 15.5; ball.y = p.y + ny * 15.5; this.sfxPin(); // 仅正常反弹时回推环位
+            if (iter === 0) { ball.vx += (Math.random() - 0.5) * 0.3; this.sfxPin(); }
           }
-          // 骑在钉顶近乎静止时顺势向低侧滚落，避免长时间平衡抖动
-          if (ball.x >= 59 && ball.x <= 355 && Math.abs(ball.vx) < 0.6 && ball.y < p.y - 6) ball.vx += (ball.x <= p.x ? -1 : 1) * 0.12;
+          if (Math.abs(ball.vx) < 0.6 && ball.y < p.y - 6) ball.vx += (ball.x <= p.x ? -1 : 1) * 0.12; // 骑钉顶滚落
         }
       }
     }
@@ -685,8 +689,9 @@ export class MarbleGame extends Component {
       this.circle(44, 550 - 394 * this.power, 8, C(col, 90)); // 顶端光晕
       this.rr(58, 138, 44, 22, 11, C('#ffffff', 245), C('#f5aec9'), 2);
       this.text(Math.round(this.power * 100) + '%', 80, 149, 13, C('#c2185b'));
+      this.line(34, 550 - 394 * 0.3, 54, 550 - 394 * 0.3, C('#e4396f'), 2.5); // 30% 临界线：低于此线大概率滑回
       this.rr(118, 629, 204, 19, 9, C('#ffffff', 235), C('#f5aec9'), 1.5);
-      this.text('松开发射，滑出按钮取消', 220, 640, 12, C('#c2185b'), false);
+      this.text(this.power < 0.3 ? '力量不够，会滑回来' : '松开发射，滑出按钮取消', 220, 640, 12, C('#c2185b'), false);
     }
 
     // 小猪珠（落口时下沉并淡出）
