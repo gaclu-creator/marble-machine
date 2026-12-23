@@ -323,7 +323,10 @@ export class MarbleGame extends Component {
         if (ball.x > 380 && ball.y > 180) { ball.x = 380; if (ball.vx > 1.2) ball.vx = -ball.vx * 0.4; else if (ball.vx > 0) ball.vx = 0; }
         if (ball.y < 158) { ball.y = 158; if (ball.vy < -1.2) ball.vy = -ball.vy * 0.4; else if (ball.vy < 0) ball.vy = 0; }
         for (const p of this.pins) {
-          const dx = ball.x - p.x, dy = ball.y - p.y, d = Math.hypot(dx, dy);
+          const dx = ball.x - p.x;
+          // 贴墙球挤过墙-钉窄缝（视觉轻微重叠）：缝比球窄必然被楔形兜底振荡，豁免接触沿墙滑落
+          if ((ball.x < 60 && dx < 0) || (ball.x > 372 && dx > 0)) continue;
+          const dy = ball.y - p.y, d = Math.hypot(dx, dy);
           if (d >= 15.5 || d === 0) continue;
           const nx = dx / d, ny = dy / d;
           ball.x = p.x + nx * 15.5; ball.y = p.y + ny * 15.5; // 接触投影推出
