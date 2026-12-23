@@ -146,8 +146,14 @@ export class MarbleGame extends Component {
     const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
     // 钉阵：规整错排 8 行 × 8 列，顶行 y=202 / 底行 y=538 作为高度边界
     for (let r = 0; r < 8; r++) for (let i = 0; i < 8; i++) {
-      // 钉阵整体右移8：左右墙与边缘钉间隙均大于碰撞半径15.5，无物理口袋
-      const px = 68 + i * 40 + (r % 2 ? 16 : 0) + (rnd() - 0.5) * 6, py = 202 + r * 48;
+      // 钉阵整体右移8，边缘钉再夹紧：墙与边缘钉的中心距至少18，大于碰撞半径15.5，
+      // 球贴墙能严格物理地滑过，不形成墙-钉楔形口袋（旧版左上钉距墙仅13会卡死）
+      let px = 68 + i * 40 + (r % 2 ? 16 : 0) + (rnd() - 0.5) * 6;
+      if (i === 0) px = Math.max(px, 70);
+      if (i === 7) px = Math.min(px, 362);
+      if (r === 7 && i === 0) px -= 6; // 底行两钉微调：暖2号、9号冷口（参数扫描选定，分布见README）
+      if (r === 7 && i === 6) px += 6;
+      const py = 202 + r * 48;
       this.pins.push({ x: px, y: py });
     }
     const wxAny = (globalThis as any).wx;
@@ -300,7 +306,7 @@ export class MarbleGame extends Component {
     if (ball.mode === 'arc') {
       ball.speed = Math.max(1.8, ball.speed - 0.025 * dt);
       ball.angle -= Math.min(0.14, ball.speed / 28) * dt; // 弯道限速：强力珠也从容滑过弯道（≥11帧），出弯恢复原速不损能量
-      if (ball.angle <= -Math.PI / 2) { ball.x = 372; ball.y = 148; ball.mode = 'exit'; ball.vx = -(4.2 + 7 * ball.launchPower); ball.vy = 0; } // 出弯速度由蓄力决定，沿顶部轨道左行至319后抛射入钉阵
+      if (ball.angle <= -Math.PI / 2) { ball.x = 372; ball.y = 148; ball.mode = 'exit'; ball.vx = -(4.2 + 2 * ball.launchPower); ball.vy = 0; } // 出弯速度由蓄力决定（系数2经60000局模拟校准：系数7时弱力24%落10号口可刷），沿顶部轨道左行至319后抛射入钉阵
       else { ball.x = 372 + Math.cos(ball.angle) * 28; ball.y = 176 + Math.sin(ball.angle) * 28; }
       return;
     }
@@ -323,10 +329,7 @@ export class MarbleGame extends Component {
         if (ball.x > 380 && ball.y > 180) { ball.x = 380; if (ball.vx > 1.2) ball.vx = -ball.vx * 0.4; else if (ball.vx > 0) ball.vx = 0; }
         if (ball.y < 158) { ball.y = 158; if (ball.vy < -1.2) ball.vy = -ball.vy * 0.4; else if (ball.vy < 0) ball.vy = 0; }
         for (const p of this.pins) {
-          const dx = ball.x - p.x;
-          // 贴墙球挤过墙-钉窄缝（视觉轻微重叠）：缝比球窄必然被楔形兜底振荡，豁免接触沿墙滑落
-          if ((ball.x < 60 && dx < 0) || (ball.x > 372 && dx > 0)) continue;
-          const dy = ball.y - p.y, d = Math.hypot(dx, dy);
+          const dx = ball.x - p.x, dy = ball.y - p.y, d = Math.hypot(dx, dy);
           if (d >= 15.5 || d === 0) continue;
           const nx = dx / d, ny = dy / d;
           ball.x = p.x + nx * 15.5; ball.y = p.y + ny * 15.5; // 接触投影推出
@@ -653,6 +656,10 @@ export class MarbleGame extends Component {
       g.lineTo(X(372 + Math.cos(a1) * 28), Y(176 + Math.sin(a1) * 28));
     }
     g.stroke();
+    // 顶部横轨：承托出弯后左行的球（球心y=148、半径10，轨面y=158），末端x=312收口后抛射入钉阵
+    this.rr(312, 158, 66, 9, 4.5, C('#ffffff'), C('#f0a0bf'), 2);
+    for (let x = 320; x < 372; x += 13) this.line(x, 166, x + 6, 159, C('#ff8fb3'), 2.5); // 拐棍糖斜纹与直道一致
+    this.circle(312, 162.5, 5, C('#ffd23f'), C('#ffffff'), 1.5); // 轨末端金色端帽，标明抛射点
     // 出口指示：带杆实心箭头指向左（球出弯飞行方向）
     g.fillColor = C('#e75480');
     g.moveTo(X(340), Y(143)); g.lineTo(X(352), Y(136)); g.lineTo(X(350.5), Y(140.5)); g.lineTo(X(364), Y(140.5)); g.lineTo(X(364), Y(145.5)); g.lineTo(X(350.5), Y(145.5)); g.lineTo(X(352), Y(150)); g.close();
