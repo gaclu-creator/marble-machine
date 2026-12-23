@@ -156,6 +156,7 @@ export class MarbleGame extends Component {
       const py = 202 + r * 48;
       this.pins.push({ x: px, y: py });
     }
+    this.pins.push({ x: 355, y: 466 }); // 右侧导流钉：打断贴右墙直达10号口的通道
     const wxAny = (globalThis as any).wx;
     if (wxAny?.onShow) wxAny.onShow(() => this.ensureAudio()); // 切回前台自愈音频
     input.on(Input.EventType.TOUCH_START, this.onTouchStart, this);
@@ -306,7 +307,7 @@ export class MarbleGame extends Component {
     if (ball.mode === 'arc') {
       ball.speed = Math.max(1.8, ball.speed - 0.025 * dt);
       ball.angle -= Math.min(0.14, ball.speed / 28) * dt; // 弯道限速：强力珠也从容滑过弯道（≥11帧），出弯恢复原速不损能量
-      if (ball.angle <= -Math.PI / 2) { ball.x = 372; ball.y = 148; ball.mode = 'exit'; ball.vx = -(4.2 + 2 * ball.launchPower); ball.vy = 0; } // 出弯速度由蓄力决定（系数2经60000局模拟校准：系数7时弱力24%落10号口可刷），沿顶部轨道左行至319后抛射入钉阵
+      if (ball.angle <= -Math.PI / 2) { ball.x = 372; ball.y = 148; ball.mode = 'exit'; ball.vx = -(4.2 + 4.5 * ball.launchPower); ball.vy = 0; } // 出弯速度由蓄力决定（系数4.5经模拟校准：蓄力决定落点区域，30-60%偏中间、60-90%偏右、90%以上偏左），沿顶部轨道左行至319后抛射入钉阵
       else { ball.x = 372 + Math.cos(ball.angle) * 28; ball.y = 176 + Math.sin(ball.angle) * 28; }
       return;
     }
@@ -679,7 +680,7 @@ export class MarbleGame extends Component {
       this.text(Math.round(this.power * 100) + '%', 80, 149, 13, C('#c2185b'));
       this.line(34, 550 - 394 * 0.3, 54, 550 - 394 * 0.3, C('#e4396f'), 2.5); // 30% 临界线：低于此线大概率滑回
       this.rr(118, 629, 204, 19, 9, C('#ffffff', 235), C('#f5aec9'), 1.5);
-      this.text(this.power < 0.3 ? '力量不够，会滑回来' : '松开发射，滑出按钮取消', 220, 640, 12, C('#c2185b'), false);
+      this.text(this.power < 0.3 ? '力量不够，会滑回来' : this.power < 0.6 ? '落点偏中间，松开发射' : this.power < 0.9 ? '落点偏右，松开发射' : '落点偏左，松开发射', 220, 640, 12, C('#c2185b'), false);
     }
 
     // 小猪珠（落口时下沉并淡出）
