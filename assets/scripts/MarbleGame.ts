@@ -217,6 +217,7 @@ export class MarbleGame extends Component {
     this.msg = '已减投 ' + dec + ' 颗，当前投入 ' + this.bet + ' 颗';
   }
   private addBet(step: number) {
+    if (this.phase === 'fly') return; // 飞行中不可改投入（界面按钮已禁用，逻辑层再守一道）
     const next = Math.min(CONFIG.maxBet, this.bet + step), add = next - this.bet;
     if (this.phase === 'add') {
       if (this.balance < add) { this.msg = '弹珠不够加投'; return; }
@@ -307,15 +308,15 @@ export class MarbleGame extends Component {
     if (ball.mode === 'arc') {
       ball.speed = Math.max(1.8, ball.speed - 0.025 * dt);
       ball.angle -= Math.min(0.14, ball.speed / 28) * dt; // 弯道限速：强力珠也从容滑过弯道（≥11帧），出弯恢复原速不损能量
-      if (ball.angle <= -Math.PI / 2) { ball.x = 372; ball.y = 148; ball.mode = 'exit'; ball.vx = -(4.2 + 4.5 * ball.launchPower); ball.vy = 0; } // 出弯速度由蓄力决定（系数4.5经模拟校准：蓄力决定落点区域，30-60%偏中间、60-90%偏右、90%以上偏左），沿顶部轨道左行至319后抛射入钉阵
+      if (ball.angle <= -Math.PI / 2) { ball.x = 372; ball.y = 148; ball.mode = 'exit'; ball.vx = -(3 + 3 * ball.launchPower); ball.vy = 0; } // 蓄力决定出口位置：横轨末端360-120×蓄力（弱力靠右、满力靠左，相差约84px），出弯速度-(3+3×蓄力)，到轨末抛射入钉阵
       else { ball.x = 372 + Math.cos(ball.angle) * 28; ball.y = 176 + Math.sin(ball.angle) * 28; }
       return;
     }
     if (ball.mode === 'exit') {
-      // 顶部轨道：轨道承托下左行，轨道末端319后转为抛射（重力作用），299进入钉阵物理
+      // 顶部轨道：轨道承托下左行，轨道末端随蓄力移动，到轨末后转为抛射（重力作用），再前行20px进入钉阵物理
       ball.x += ball.vx * dt;
-      if (ball.x <= 319) { ball.vy += 0.65 * dt; ball.y += ball.vy * dt; }
-      if (ball.x < 299) ball.mode = 'drop';
+      if (ball.x <= 360 - 120 * ball.launchPower) { ball.vy += 0.65 * dt; ball.y += ball.vy * dt; }
+      if (ball.x < 340 - 120 * ball.launchPower) ball.mode = 'drop';
       return;
     }
     if (ball.mode === 'slot') { this.stepSlot(ball); return; }
@@ -657,10 +658,11 @@ export class MarbleGame extends Component {
       g.lineTo(X(372 + Math.cos(a1) * 28), Y(176 + Math.sin(a1) * 28));
     }
     g.stroke();
-    // 顶部横轨：承托出弯后左行的球（球心y=148、半径10，轨面y=158），末端x=312收口后抛射入钉阵
-    this.rr(312, 158, 66, 9, 4.5, C('#ffffff'), C('#f0a0bf'), 2);
-    for (let x = 320; x < 372; x += 13) this.line(x, 166, x + 6, 159, C('#ff8fb3'), 2.5); // 拐棍糖斜纹与直道一致
-    this.circle(312, 162.5, 5, C('#ffd23f'), C('#ffffff'), 1.5); // 轨末端金色端帽，标明抛射点
+    // 顶部横轨：末端随蓄力移动（蓄力时看power、飞行时看launchPower），玩家松手前可见出口位置
+    const railEnd = 360 - 120 * (this.charging ? this.power : this.ball ? this.ball.launchPower : 0.35);
+    this.rr(railEnd - 7, 158, 385 - railEnd, 9, 4.5, C('#ffffff'), C('#f0a0bf'), 2);
+    for (let x = railEnd + 1; x < 372; x += 13) this.line(x, 166, x + 6, 159, C('#ff8fb3'), 2.5); // 拐棍糖斜纹与直道一致
+    this.circle(railEnd - 7, 162.5, 5, C('#ffd23f'), C('#ffffff'), 1.5); // 轨末端金色端帽，标明抛射点
     // 出口指示：带杆实心箭头指向左（球出弯飞行方向）
     g.fillColor = C('#e75480');
     g.moveTo(X(340), Y(143)); g.lineTo(X(352), Y(136)); g.lineTo(X(350.5), Y(140.5)); g.lineTo(X(364), Y(140.5)); g.lineTo(X(364), Y(145.5)); g.lineTo(X(350.5), Y(145.5)); g.lineTo(X(352), Y(150)); g.close();
@@ -680,7 +682,7 @@ export class MarbleGame extends Component {
       this.text(Math.round(this.power * 100) + '%', 80, 149, 13, C('#c2185b'));
       this.line(34, 550 - 394 * 0.3, 54, 550 - 394 * 0.3, C('#e4396f'), 2.5); // 30% 临界线：低于此线大概率滑回
       this.rr(118, 629, 204, 19, 9, C('#ffffff', 235), C('#f5aec9'), 1.5);
-      this.text(this.power < 0.3 ? '力量不够，会滑回来' : this.power < 0.6 ? '落点偏中间，松开发射' : this.power < 0.9 ? '落点偏右，松开发射' : '落点偏左，松开发射', 220, 640, 12, C('#c2185b'), false);
+      this.text(this.power < 0.3 ? '力量不够，会滑回来' : this.power < 0.5 ? '出口靠右，落点偏右' : this.power < 0.85 ? '出口居中，落点偏中间' : '出口靠左，落点偏左', 220, 640, 12, C('#c2185b'), false);
     }
 
     // 小猪珠（落口时下沉并淡出）
