@@ -23,7 +23,7 @@ const CONFIG = {
   ],
 };
 
-interface Ball { x: number; y: number; vx: number; vy: number; r: number; mode: string; angle: number; speed: number; still: number; px: number; py: number; wallT: number; slotIdx: number; slotT: number; sqx: number; sqy: number; sqa0: number; sqa1: number; sqt: number; sqdur: number; }
+interface Ball { x: number; y: number; vx: number; vy: number; r: number; mode: string; angle: number; speed: number; slotIdx: number; slotT: number; launchPower: number; }
 interface Btn { id: string; label: string; x: number; y: number; w: number; h: number; }
 
 // 猪猪卡全集：8 张一套，出卡时在对应稀有度内随机抽取
@@ -146,7 +146,8 @@ export class MarbleGame extends Component {
     const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
     // 钉阵：规整错排 8 行 × 8 列，顶行 y=202 / 底行 y=538 作为高度边界
     for (let r = 0; r < 8; r++) for (let i = 0; i < 8; i++) {
-      const px = 60 + i * 40 + (r % 2 ? 16 : 0) + (rnd() - 0.5) * 6, py = 202 + r * 48;
+      // 钉阵整体右移8：左右墙与边缘钉间隙均大于碰撞半径15.5，无物理口袋
+      const px = 68 + i * 40 + (r % 2 ? 16 : 0) + (rnd() - 0.5) * 6, py = 202 + r * 48;
       this.pins.push({ x: px, y: py });
     }
     const wxAny = (globalThis as any).wx;
@@ -234,10 +235,10 @@ export class MarbleGame extends Component {
     if (!waiting && this.phase !== 'add') return;
     const vy = -(5.5 + Math.pow(this.power, 1.2) * 12.5);
     if (waiting) { // 等候中的珠子原地再发射，不消耗新弹珠
-      this.ball!.vy = vy; this.ball!.vx = 0; this.ball!.y = 600; this.ball!.mode = 'channel';
+      this.ball!.vy = vy; this.ball!.vx = 0; this.ball!.y = 600; this.ball!.mode = 'channel'; this.ball!.launchPower = this.power;
     } else {
       this.phase = 'fly';
-      this.ball = { x: 400, y: 600, vx: 0, vy, r: 10, mode: 'channel', angle: 0, speed: 0, still: 0, px: 400, py: 600, wallT: 0, slotIdx: 0, slotT: 0, sqx: 0, sqy: 0, sqa0: 0, sqa1: 0, sqt: 0, sqdur: 0 };
+      this.ball = { x: 400, y: 600, vx: 0, vy, r: 10, mode: 'channel', angle: 0, speed: 0, slotIdx: 0, slotT: 0, launchPower: this.power };
     }
     this.power = 0;
     this.sfxLaunch();
@@ -291,7 +292,7 @@ export class MarbleGame extends Component {
       if (ball.vy > 6) ball.vy = 6; // 滑回时受轨道摩擦限制，缓慢下滑而非自由落体
       if (ball.y <= 176) { ball.mode = 'arc'; ball.angle = 0; ball.speed = Math.max(2.2, Math.abs(ball.vy)); }
       else if (ball.vy >= 0 && ball.y >= 600) { // 力度不足：滑回发射口原地等候，待玩家再次发射（不消耗弹珠）
-        ball.x = 400; ball.y = 600; ball.vx = 0; ball.vy = 0; ball.still = 0; ball.mode = 'wait';
+        ball.x = 400; ball.y = 600; ball.vx = 0; ball.vy = 0; ball.mode = 'wait';
         this.msg = '力量太小滑回来了，蓄到 30% 以上再松手'; // 临界约 28%，提示留余量；不扣弹珠可原地重发
       }
       return;
@@ -299,87 +300,45 @@ export class MarbleGame extends Component {
     if (ball.mode === 'arc') {
       ball.speed = Math.max(1.8, ball.speed - 0.025 * dt);
       ball.angle -= Math.min(0.14, ball.speed / 28) * dt; // 弯道限速：强力珠也从容滑过弯道（≥11帧），出弯恢复原速不损能量
-      if (ball.angle <= -Math.PI / 2) { ball.x = 372; ball.y = 148; ball.mode = 'exit'; ball.vx = -Math.min(11, Math.max(2.6, ball.speed)); ball.vy = 0; } // 出弯限速11防加速感；横速下限2.6离开右缘窄带
+      if (ball.angle <= -Math.PI / 2) { ball.x = 372; ball.y = 148; ball.mode = 'exit'; ball.vx = -(4.2 + 7 * ball.launchPower); ball.vy = 0; } // 出弯速度由蓄力决定，沿顶部轨道左行至319后抛射入钉阵
       else { ball.x = 372 + Math.cos(ball.angle) * 28; ball.y = 176 + Math.sin(ball.angle) * 28; }
       return;
     }
     if (ball.mode === 'exit') {
-      ball.x += ball.vx * dt; ball.vy += 0.18 * dt; ball.y += ball.vy * dt;
-      if (ball.x < 352) ball.mode = 'drop';
-      else if (ball.y > 578) this.enterSlot(ball); // 弱力发射沿右缘下滑：按落口结算，不再漏出屏幕
+      // 顶部轨道：轨道承托下左行，轨道末端319后转为抛射（重力作用），299进入钉阵物理
+      ball.x += ball.vx * dt;
+      if (ball.x <= 319) { ball.vy += 0.65 * dt; ball.y += ball.vy * dt; }
+      if (ball.x < 299) ball.mode = 'drop';
       return;
     }
     if (ball.mode === 'slot') { this.stepSlot(ball); return; }
-    if (ball.mode === 'squeeze') {
-      // 沿钉面圆弧滑出夹缝：位置连续，不瞬移
-      ball.sqt++;
-      const t = Math.min(1, ball.sqt / ball.sqdur), e = t * t * (3 - 2 * t);
-      const a = ball.sqa0 + (ball.sqa1 - ball.sqa0) * e;
-      ball.x = ball.sqx + Math.cos(a) * 15.5; ball.y = ball.sqy + Math.sin(a) * 15.5;
-      if (t >= 1) { ball.mode = 'drop'; ball.vx = ball.sqx < 200 ? 1.8 : -1.8; ball.vy = Math.max(ball.vy, 1.2); }
-      return;
-    }
+    // 严格物理：重力积分→接触投影→冲量反弹/摩擦，无脚本轨迹与人为推力
     for (let k = 0; k < 6; k++) {
-      // 子步限速11：每子步最多走1.83，远小于碰撞半径15.5，不会跳过钉子
       const sp0 = Math.hypot(ball.vx, ball.vy);
-      if (sp0 > 11) { ball.vx *= 11 / sp0; ball.vy *= 11 / sp0; }
-      ball.vy += 0.03 * dt; ball.vx *= 0.9995; ball.vy *= 0.9995;
-      ball.x += ball.vx * dt / 6; ball.y += ball.vy * dt / 6;
-      if (ball.x >= 379 && ball.y > 180) { ball.vx = Math.min(ball.vx, -1.5); } // 右墙引导防垂直直落进10号口
-      // 统一碰撞：所有钉都位置推出+反弹，墙与钉迭代求解，防贴墙穿钉/夹死
+      if (sp0 > 11) { ball.vx *= 11 / sp0; ball.vy *= 11 / sp0; } // 速度上限，子步位移远小于碰撞半径防穿钉
+      ball.vy += 0.1083; ball.vx *= 0.9995; ball.vy *= 0.9995; // 重力0.65/帧 + 空气阻力
+      ball.x += ball.vx / 6; ball.y += ball.vy / 6;
       for (let iter = 0; iter < 3; iter++) {
-        if (ball.x < 52) { ball.x = 52; if (ball.vx < 0) ball.vx = -ball.vx * 0.5; }
-        if (ball.x > 380 && ball.y > 180) { ball.x = 380; if (ball.vx > 0) ball.vx = -ball.vx * 0.5; }
-        if (ball.y < 158) { ball.y = 158; if (ball.vy < 0) ball.vy = -ball.vy * 0.55; }
+        if (ball.x < 52) { ball.x = 52; if (ball.vx < -1.2) ball.vx = -ball.vx * 0.4; else if (ball.vx < 0) ball.vx = 0; }
+        if (ball.x > 380 && ball.y > 180) { ball.x = 380; if (ball.vx > 1.2) ball.vx = -ball.vx * 0.4; else if (ball.vx > 0) ball.vx = 0; }
+        if (ball.y < 158) { ball.y = 158; if (ball.vy < -1.2) ball.vy = -ball.vy * 0.4; else if (ball.vy < 0) ball.vy = 0; }
         for (const p of this.pins) {
-          let dx = ball.x - p.x, dy = ball.y - p.y;
-          let d = Math.hypot(dx, dy);
-          if (d >= 15.5) continue;
-          if (d === 0) { dx = 0; dy = -1; d = 1; }
+          const dx = ball.x - p.x, dy = ball.y - p.y, d = Math.hypot(dx, dy);
+          if (d >= 15.5 || d === 0) continue;
           const nx = dx / d, ny = dy / d;
-          ball.x = p.x + nx * 15.5; ball.y = p.y + ny * 15.5; // 推出到碰撞环
-          // 推出后贴墙（阈值比墙线放宽2px：环缘蹭踏带的推出点常差零点几px不满足墙线，会形成墙+钉环悬停搁浅）
-          if (ball.x < 54 || ball.x > 378) {
-            // 墙钉夹缝过不去：沿钉面圆弧滑到台内侧（连续运动防瞬移跳变），防楔死/穿钉
-            const left = ball.x < 54; // 与放宽阈值一致，否则52~54会被误判右墙瞬移
-            ball.sqx = p.x; ball.sqy = p.y;
-            const wx = left ? 52 : 380;
-            const wy = p.y + (dy >= 0 ? 1 : -1) * Math.sqrt(Math.max(0, 15.5 * 15.5 - (wx - p.x) * (wx - p.x)));
-            ball.x = wx; ball.y = wy; // 起点取贴墙环上最近点，跳变最小
-            ball.sqa0 = Math.atan2(wy - p.y, wx - p.x);
-            // 终点为台内侧环面，绕行方向选来侧（上方来绕顶，下方来绕底）
-            let end = left ? 0 : Math.PI;
-            if (dy < 0) { while (end > ball.sqa0) end -= Math.PI * 2; }
-            else { while (end < ball.sqa0) end += Math.PI * 2; }
-            ball.sqa1 = end; ball.sqt = 0;
-            ball.sqdur = Math.max(6, Math.round(Math.abs(end - ball.sqa0) * 15.5 / 3));
-            ball.mode = 'squeeze';
-          }
+          ball.x = p.x + nx * 15.5; ball.y = p.y + ny * 15.5; // 接触投影推出
           const dot = ball.vx * nx + ball.vy * ny;
-          if (dot < 0) {
+          if (dot < -1.2) { // 高速撞击：反弹系数0.5 + 切向摩擦0.22
             ball.vx -= 1.5 * dot * nx; ball.vy -= 1.5 * dot * ny;
             const tx = -ny, ty = nx, tan = ball.vx * tx + ball.vy * ty;
-            ball.vx -= tan * 0.06 * tx; ball.vy -= tan * 0.06 * ty;
-            if (iter === 0) { ball.vx += (Math.random() - 0.5) * 0.3; this.sfxPin(); }
+            ball.vx -= tan * 0.22 * tx; ball.vy -= tan * 0.22 * ty;
+            if (iter === 0 && k === 0) this.sfxPin();
+          } else if (dot < 0) {
+            ball.vx -= dot * nx; ball.vy -= dot * ny; // 低速接触不反弹，只去掉法向速度保留切向滚动
           }
-          if (Math.abs(ball.vx) < 0.6 && ball.y < p.y - 6) ball.vx += (ball.x <= p.x ? -1 : 1) * 0.12; // 骑钉顶滚落
         }
       }
     }
-    if (ball.mode === 'squeeze') { ball.px = ball.x; ball.py = ball.y; return; }
-    if (ball.x < 52) { ball.x = 52; ball.vx = Math.abs(ball.vx) * 0.5; }
-    if (ball.x > 380) { ball.x = 380; ball.vx = -Math.abs(ball.vx) * 0.5; }
-    const moved = Math.hypot(ball.x - ball.px, ball.y - ball.py);
-    ball.still = (moved < 0.4 || Math.hypot(ball.vx, ball.vy) < 0.8) ? ball.still + 1 : 0;
-    ball.px = ball.x; ball.py = ball.y;
-    if (ball.still > 25) { ball.vx = ball.x < 196 ? 1.2 : -1.2; ball.vy = Math.max(ball.vy, 1.5); ball.still = 0; }
-    // 兜底：贴墙且真的几乎不动（moved 排除正常下滑/蹭行）时，渐进向台内推离并保底下落速度
-    if ((ball.x > 355 || ball.x < 59) && moved < 0.5) {
-      if (ball.wallT < 99) ball.wallT++;
-      if (ball.wallT > 14) { ball.vx += (ball.x > 355 ? -1 : 1) * 0.4; ball.vy = Math.max(ball.vy, 1.4); }
-    } else ball.wallT = 0;
-    const sp = Math.hypot(ball.vx, ball.vy);
-    if (sp > 11) { ball.vx *= 11 / sp; ball.vy *= 11 / sp; }
     if (ball.y > 578) this.enterSlot(ball);
   }
 
