@@ -248,7 +248,7 @@ export class MarbleGame extends Component {
     if (this.lit.has(idx)) {
       const win = this.bet * mult.value;
       this.balance += win;
-      const cardGain = Math.floor(win / CONFIG.cardPerCard); // 单局每奖励32颗弹珠出一张卡片
+      const cardGain = Math.floor((win - this.bet) / CONFIG.cardPerCard); // 按净赢（奖励−投入）每满32颗出一张卡：卡片是大赢专属，小中不出
       this.cards += cardGain;
       this.cardGain = cardGain;
       this.cardGainR = { common: 0, rare: 0, epic: 0 };
@@ -338,8 +338,8 @@ export class MarbleGame extends Component {
           if (d === 0) { dx = 0; dy = -1; d = 1; }
           const nx = dx / d, ny = dy / d;
           ball.x = p.x + nx * 15.5; ball.y = p.y + ny * 15.5; // 推出到碰撞环
-          // 推出后撞墙（左墙间隙小于碰撞距离）：贴墙沿钉面滑到环上，选下落侧
-          if (ball.x < 52 || ball.x > 380) {
+          // 推出后贴墙（阈值比墙线放宽2px：环缘蹭踏带的推出点常差零点几px不满足墙线，会形成墙+钉环悬停搁浅）
+          if (ball.x < 54 || ball.x > 378) {
             // 墙钉夹缝过不去：沿钉面圆弧滑到台内侧（连续运动防瞬移跳变），防楔死/穿钉
             const left = ball.x < 52;
             ball.sqx = p.x; ball.sqy = p.y;
@@ -851,7 +851,7 @@ export class MarbleGame extends Component {
       this.text('预计奖励：' + this.bet * 2 + ' ~ ' + this.bet * 10 + ' 颗', 220, 146, 15, C('#7a1745'), true);
     } else if ((this.phase === 'add' || (this.phase === 'fly' && this.ball?.mode === 'wait')) && this.mult && now - this.multAt >= 1200 && !this.showCardInfo) {
       const win = this.bet * this.mult.value;
-      const cards = Math.floor(win / CONFIG.cardPerCard);
+      const cards = Math.floor((win - this.bet) / CONFIG.cardPerCard); // 与结算一致：按净赢算卡
       this.rr(103, 132, 240, 24, 12, C('#8f2350', 80));
       this.rr(100, 134, 240, 24, 12, C('#c8102e', 245), C('#ffd23f'), 2.5);
       this.text('预计奖励：' + win + ' 颗' + (cards > 0 ? ' · 卡片 ' + cards + ' 张' : ''), 220, 146, 15, C('#ffffff'), true);
