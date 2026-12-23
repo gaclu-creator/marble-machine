@@ -241,7 +241,7 @@ export class MarbleGame extends Component {
   private fire() {
     const waiting = this.ball && this.ball.mode === 'wait';
     if (!waiting && this.phase !== 'add') return;
-    const vy = -(5.5 + Math.pow(this.power, 1.2) * 12.5);
+    const vy = -(5.2 + Math.pow(this.power, 1.2) * 12.8); // 临界蓄力恰为30%：低于30%冲不到弯道滑回，与蓄力条临界线和文案一致
     if (waiting) { // 等候中的珠子原地再发射，不消耗新弹珠
       this.ball!.vy = vy; this.ball!.vx = 0; this.ball!.y = 600; this.ball!.mode = 'channel'; this.ball!.launchPower = this.power;
     } else {
@@ -301,14 +301,14 @@ export class MarbleGame extends Component {
       if (ball.y <= 176) { ball.mode = 'arc'; ball.angle = 0; ball.speed = Math.max(2.2, Math.abs(ball.vy)); }
       else if (ball.vy >= 0 && ball.y >= 600) { // 力度不足：滑回发射口原地等候，待玩家再次发射（不消耗弹珠）
         ball.x = 400; ball.y = 600; ball.vx = 0; ball.vy = 0; ball.mode = 'wait';
-        this.msg = '力量太小滑回来了，蓄到 30% 以上再松手'; // 临界约 28%，提示留余量；不扣弹珠可原地重发
+        this.msg = '力量太小滑回来了，蓄到 30% 以上再松手'; // 临界30%；不扣弹珠可原地重发
       }
       return;
     }
     if (ball.mode === 'arc') {
       ball.speed = Math.max(1.8, ball.speed - 0.025 * dt);
       ball.angle -= Math.min(0.14, ball.speed / 28) * dt; // 弯道限速：强力珠也从容滑过弯道（≥11帧），出弯恢复原速不损能量
-      if (ball.angle <= -Math.PI / 2) { ball.x = 372; ball.y = 148; ball.mode = 'exit'; ball.vx = -(3 + 3 * ball.launchPower); ball.vy = 0; } // 蓄力决定出口位置：横轨末端360-120×蓄力（弱力靠右、满力靠左，相差约84px），出弯速度-(3+3×蓄力)，到轨末抛射入钉阵
+      if (ball.angle <= -Math.PI / 2) { ball.x = 372; ball.y = 148; ball.mode = 'exit'; ball.vx = -(2 + 7 * ball.launchPower); ball.vy = 0; } // 蓄力决定出口位置：横轨末端360-120×蓄力（弱力靠右、满力靠左，相差约84px），出弯速度-(2+7×蓄力)，满力出弯速度9、弱力约4.8，MAX有飞出感，到轨末抛射入钉阵
       else { ball.x = 372 + Math.cos(ball.angle) * 28; ball.y = 176 + Math.sin(ball.angle) * 28; }
       return;
     }
@@ -685,6 +685,10 @@ export class MarbleGame extends Component {
       this.text(this.power < 0.3 ? '力量不够，会滑回来' : this.power < 0.5 ? '出口靠右，落点偏右' : this.power < 0.85 ? '出口居中，落点偏中间' : '出口靠左，落点偏左', 220, 640, 12, C('#c2185b'), false);
     }
 
+    // MAX蓄力拖尾：满力出弯时速度线残影，强化一刹那飞出来的感觉
+    if (this.ball && this.ball.launchPower > 0.9 && (this.ball.mode === 'exit' || this.ball.mode === 'drop')) {
+      for (let i = 1; i <= 3; i++) this.circle(this.ball.x - this.ball.vx * i * 1.6, this.ball.y - this.ball.vy * i * 1.6, 10 - i * 2, C('#ff6d93', 90 - i * 25));
+    }
     // 小猪珠（落口时下沉并淡出）
     if (this.ball) {
       const b = this.ball;
