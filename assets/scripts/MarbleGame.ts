@@ -308,20 +308,16 @@ export class MarbleGame extends Component {
     if (ball.mode === 'arc') {
       ball.speed = Math.max(1.8, ball.speed - 0.025 * dt);
       ball.angle -= Math.min(0.35, ball.speed / 28) * dt; // 角速度=线速度/弯道半径28（物理关系），上限防单帧跳变
-      if (ball.angle <= -Math.PI / 2) { ball.x = 372; ball.y = 148; ball.mode = 'exit'; ball.vx = -(2 + 7 * ball.launchPower); ball.vy = 0; } // 蓄力决定出口位置：横轨末端360-100×蓄力（弱力靠右、满力靠左），出弯速度随蓄力初速增大，满力约9、弱力约4.8，到轨末抛射入钉阵
+      if (ball.angle <= -Math.PI / 2) { ball.x = 372; ball.y = 148; ball.mode = 'exit'; ball.vx = -(2 + 7 * Math.pow(ball.launchPower, 0.70)); ball.vy = 0; } // 蓄力只决定出弯初速（满力9、弱力约4.1），固定轨道摩擦减速决定入钉阵位置，力越大入口越左
       else { ball.x = 372 + Math.cos(ball.angle) * 28; ball.y = 176 + Math.sin(ball.angle) * 28; }
       return;
     }
     if (ball.mode === 'exit') {
-      // 顶部轨道：轨道承托下左行，轨道末端随蓄力移动，到轨末后转为抛射（重力作用），再前行20px进入钉阵物理
-      // 蓄力85%以上：横轨延长到左端反弹挡块(92,148)，弹珠飞到最左端撞挡块反弹，再抛射入钉阵，飞出感可见
+      // 固定顶部轨道+摩擦减速：蓄力只决定初速，速度越大沿轨道走得越远、入钉阵位置越左（真实弹珠机做法，无移动轨末、无反弹挡板）
       ball.x += ball.vx * dt;
-      if (ball.launchPower >= 0.85) {
-        if (ball.x <= 114) { ball.x = 114; ball.vx = -ball.vx * 0.65; ball.vy = 1.2; ball.mode = 'drop'; this.sfxPin(); }
-        return;
-      }
-      if (ball.x <= 360 - 100 * ball.launchPower) { ball.vy += 0.65 * dt; ball.y += ball.vy * dt; }
-      if (ball.x < 340 - 100 * ball.launchPower) ball.mode = 'drop';
+      ball.vx += 0.20 * dt; // 轨道摩擦
+      if (ball.x <= 56) { ball.x = 56; ball.vx = Math.abs(ball.vx) * 0.4; ball.mode = 'drop'; return; } // 满力冲到左墙轻弹入钉阵
+      if (ball.vx >= -(1.5 + 1.5 * ball.launchPower)) ball.mode = 'drop'; // 速度耗尽，沿重力落入钉阵
       return;
     }
     if (ball.mode === 'slot') { this.stepSlot(ball); return; }
@@ -663,17 +659,12 @@ export class MarbleGame extends Component {
       g.lineTo(X(372 + Math.cos(a1) * 28), Y(176 + Math.sin(a1) * 28));
     }
     g.stroke();
-    // 顶部横轨：末端随蓄力移动（蓄力时看power、飞行时看launchPower），玩家松手前可见出口位置
-    // 蓄力85%以上横轨延长到左端反弹挡块；反弹后弹珠右行超过200横轨收回，避免弹珠穿轨
+    // 顶部固定横轨+入口标记：标记随蓄力渐变左移（摩擦距离公式），蓄力时玩家可见入口位置
     const railPower = this.charging ? this.power : this.ball ? this.ball.launchPower : 0.35;
-    const railExtended = railPower >= 0.85 && (this.charging || !this.ball || this.ball.x < 200);
-    const railEnd = railExtended ? 92 : 360 - 100 * railPower;
-    this.rr(railEnd - 7, 158, 385 - railEnd, 9, 4.5, C('#ffffff'), C('#f0a0bf'), 2);
-    for (let x = railEnd + 1; x < 372; x += 13) this.line(x, 166, x + 6, 159, C('#ff8fb3'), 2.5); // 拐棍糖斜纹与直道一致
-    this.circle(railEnd - 7, 162.5, 5, C('#ffd23f'), C('#ffffff'), 1.5); // 轨末端金色端帽，标明抛射点
-    // 左端反弹挡块：蓄力85%以上弹珠飞到此处撞击反弹，金色圆盘+粉圈，常驻可见让玩家知道目标
-    this.circle(92, 148, 12, C('#ffd23f'), C('#e75480'), 3);
-    this.circle(92, 148, 5, C('#ffffff'));
+    const entryV = 2 + 7 * Math.pow(railPower, 0.70); const railEnd = Math.max(56, Math.min(340, 372 - (entryV * entryV - Math.pow(1.5 + 1.5 * railPower, 2)) / 0.40)); // 入口标记随蓄力渐变左移（摩擦距离公式）
+    this.rr(49, 158, 336, 9, 4.5, C('#ffffff'), C('#f0a0bf'), 2);
+    for (let x = 56; x < 372; x += 13) this.line(x, 166, x + 6, 159, C('#ff8fb3'), 2.5); // 拐棍糖斜纹与直道一致
+    this.circle(railEnd - 7, 162.5, 5, C('#ffd23f'), C('#ffffff'), 1.5); // 金色入口标记，标明预计入钉阵位置
     // 出口指示：带杆实心箭头指向左（球出弯飞行方向）
     g.fillColor = C('#e75480');
     g.moveTo(X(340), Y(143)); g.lineTo(X(352), Y(136)); g.lineTo(X(350.5), Y(140.5)); g.lineTo(X(364), Y(140.5)); g.lineTo(X(364), Y(145.5)); g.lineTo(X(350.5), Y(145.5)); g.lineTo(X(352), Y(150)); g.close();
@@ -689,11 +680,11 @@ export class MarbleGame extends Component {
       for (const t of [0.25, 0.5, 0.75]) this.line(36, 156 + 394 * t, 52, 156 + 394 * t, C('#f5aec9', 120), 1);
       this.rr(37, 550 - 394 * this.power, 14, 394 * this.power, 7, C(col), C('#ffffff', 190), 1.5);
       this.circle(44, 550 - 394 * this.power, 8, C(col, 90)); // 顶端光晕
-      this.rr(58, 138, 44, 22, 11, C('#ffffff', 245), C('#f5aec9'), 2);
-      this.text(Math.round(this.power * 100) + '%', 80, 149, 13, C('#c2185b'));
+      this.rr(108, 132, 44, 22, 11, C('#ffffff', 245), C('#f5aec9'), 2); // 百分比徽章右移避开入口标记区
+      this.text(Math.round(this.power * 100) + '%', 130, 143, 13, C('#c2185b'));
       this.line(34, 550 - 394 * 0.3, 54, 550 - 394 * 0.3, C('#e4396f'), 2.5); // 30% 临界线：低于此线大概率滑回
       this.rr(118, 629, 204, 19, 9, C('#ffffff', 235), C('#f5aec9'), 1.5);
-      this.text(this.power < 0.3 ? '力量不够，会滑回来' : this.power < 0.5 ? '出口靠右，落点偏右' : this.power < 0.85 ? '出口居中，落点偏中间' : '冲到左端反弹，落点偏左', 220, 640, 12, C('#c2185b'), false);
+      this.text(this.power < 0.3 ? '力量不够，会滑回来' : this.power < 0.5 ? '入口靠右，落点偏右' : this.power < 0.7 ? '入口渐左，落点偏中间' : this.power < 0.95 ? '入口靠左，落点偏左' : '冲到最左，落点偏左', 220, 640, 12, C('#c2185b'), false);
     }
 
     // MAX蓄力拖尾：满力出弯时速度线残影，强化一刹那飞出来的感觉
