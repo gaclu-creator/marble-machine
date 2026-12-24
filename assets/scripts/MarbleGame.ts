@@ -308,15 +308,15 @@ export class MarbleGame extends Component {
     if (ball.mode === 'arc') {
       ball.speed = Math.max(1.8, ball.speed - 0.025 * dt);
       ball.angle -= Math.min(0.35, ball.speed / 28) * dt; // 角速度=线速度/弯道半径28（物理关系），上限防单帧跳变
-      if (ball.angle <= -Math.PI / 2) { ball.x = 372; ball.y = 148; ball.mode = 'exit'; ball.vx = -(2 + 7 * ball.launchPower); ball.vy = 0; } // 蓄力决定出口位置：横轨末端360-80×蓄力（弱力靠右、满力靠左，相差约56px），出弯速度随蓄力初速增大，满力约9、弱力约4.8，到轨末抛射入钉阵
+      if (ball.angle <= -Math.PI / 2) { ball.x = 372; ball.y = 148; ball.mode = 'exit'; ball.vx = -(2 + 7 * ball.launchPower); ball.vy = 0; } // 蓄力决定出口位置：横轨末端360-100×蓄力（弱力靠右、满力靠左），出弯速度随蓄力初速增大，满力约9、弱力约4.8，到轨末抛射入钉阵
       else { ball.x = 372 + Math.cos(ball.angle) * 28; ball.y = 176 + Math.sin(ball.angle) * 28; }
       return;
     }
     if (ball.mode === 'exit') {
       // 顶部轨道：轨道承托下左行，轨道末端随蓄力移动，到轨末后转为抛射（重力作用），再前行20px进入钉阵物理
       ball.x += ball.vx * dt;
-      if (ball.x <= 360 - 80 * ball.launchPower) { ball.vy += 0.65 * dt; ball.y += ball.vy * dt; }
-      if (ball.x < 340 - 80 * ball.launchPower) ball.mode = 'drop';
+      if (ball.x <= 360 - 100 * ball.launchPower) { ball.vy += 0.65 * dt; ball.y += ball.vy * dt; }
+      if (ball.x < 340 - 100 * ball.launchPower) ball.mode = 'drop';
       return;
     }
     if (ball.mode === 'slot') { this.stepSlot(ball); return; }
@@ -659,7 +659,7 @@ export class MarbleGame extends Component {
     }
     g.stroke();
     // 顶部横轨：末端随蓄力移动（蓄力时看power、飞行时看launchPower），玩家松手前可见出口位置
-    const railEnd = 360 - 80 * (this.charging ? this.power : this.ball ? this.ball.launchPower : 0.35);
+    const railEnd = 360 - 100 * (this.charging ? this.power : this.ball ? this.ball.launchPower : 0.35);
     this.rr(railEnd - 7, 158, 385 - railEnd, 9, 4.5, C('#ffffff'), C('#f0a0bf'), 2);
     for (let x = railEnd + 1; x < 372; x += 13) this.line(x, 166, x + 6, 159, C('#ff8fb3'), 2.5); // 拐棍糖斜纹与直道一致
     this.circle(railEnd - 7, 162.5, 5, C('#ffd23f'), C('#ffffff'), 1.5); // 轨末端金色端帽，标明抛射点
