@@ -314,7 +314,12 @@ export class MarbleGame extends Component {
     }
     if (ball.mode === 'exit') {
       // 顶部轨道：轨道承托下左行，轨道末端随蓄力移动，到轨末后转为抛射（重力作用），再前行20px进入钉阵物理
+      // 蓄力85%以上：横轨延长到左端反弹挡块(92,148)，弹珠飞到最左端撞挡块反弹，再抛射入钉阵，飞出感可见
       ball.x += ball.vx * dt;
+      if (ball.launchPower >= 0.85) {
+        if (ball.x <= 114) { ball.x = 114; ball.vx = -ball.vx * 0.65; ball.vy = 1.2; ball.mode = 'drop'; this.sfxPin(); }
+        return;
+      }
       if (ball.x <= 360 - 100 * ball.launchPower) { ball.vy += 0.65 * dt; ball.y += ball.vy * dt; }
       if (ball.x < 340 - 100 * ball.launchPower) ball.mode = 'drop';
       return;
@@ -659,10 +664,16 @@ export class MarbleGame extends Component {
     }
     g.stroke();
     // 顶部横轨：末端随蓄力移动（蓄力时看power、飞行时看launchPower），玩家松手前可见出口位置
-    const railEnd = 360 - 100 * (this.charging ? this.power : this.ball ? this.ball.launchPower : 0.35);
+    // 蓄力85%以上横轨延长到左端反弹挡块；反弹后弹珠右行超过200横轨收回，避免弹珠穿轨
+    const railPower = this.charging ? this.power : this.ball ? this.ball.launchPower : 0.35;
+    const railExtended = railPower >= 0.85 && (this.charging || !this.ball || this.ball.x < 200);
+    const railEnd = railExtended ? 92 : 360 - 100 * railPower;
     this.rr(railEnd - 7, 158, 385 - railEnd, 9, 4.5, C('#ffffff'), C('#f0a0bf'), 2);
     for (let x = railEnd + 1; x < 372; x += 13) this.line(x, 166, x + 6, 159, C('#ff8fb3'), 2.5); // 拐棍糖斜纹与直道一致
     this.circle(railEnd - 7, 162.5, 5, C('#ffd23f'), C('#ffffff'), 1.5); // 轨末端金色端帽，标明抛射点
+    // 左端反弹挡块：蓄力85%以上弹珠飞到此处撞击反弹，金色圆盘+粉圈，常驻可见让玩家知道目标
+    this.circle(92, 148, 12, C('#ffd23f'), C('#e75480'), 3);
+    this.circle(92, 148, 5, C('#ffffff'));
     // 出口指示：带杆实心箭头指向左（球出弯飞行方向）
     g.fillColor = C('#e75480');
     g.moveTo(X(340), Y(143)); g.lineTo(X(352), Y(136)); g.lineTo(X(350.5), Y(140.5)); g.lineTo(X(364), Y(140.5)); g.lineTo(X(364), Y(145.5)); g.lineTo(X(350.5), Y(145.5)); g.lineTo(X(352), Y(150)); g.close();
@@ -682,7 +693,7 @@ export class MarbleGame extends Component {
       this.text(Math.round(this.power * 100) + '%', 80, 149, 13, C('#c2185b'));
       this.line(34, 550 - 394 * 0.3, 54, 550 - 394 * 0.3, C('#e4396f'), 2.5); // 30% 临界线：低于此线大概率滑回
       this.rr(118, 629, 204, 19, 9, C('#ffffff', 235), C('#f5aec9'), 1.5);
-      this.text(this.power < 0.3 ? '力量不够，会滑回来' : this.power < 0.5 ? '出口靠右，落点偏右' : this.power < 0.85 ? '出口居中，落点偏中间' : '出口靠左，落点偏左', 220, 640, 12, C('#c2185b'), false);
+      this.text(this.power < 0.3 ? '力量不够，会滑回来' : this.power < 0.5 ? '出口靠右，落点偏右' : this.power < 0.85 ? '出口居中，落点偏中间' : '冲到左端反弹，落点偏左', 220, 640, 12, C('#c2185b'), false);
     }
 
     // MAX蓄力拖尾：满力出弯时速度线残影，强化一刹那飞出来的感觉
