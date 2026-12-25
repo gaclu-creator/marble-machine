@@ -399,7 +399,7 @@ export class MarbleGame extends Component {
     }
     if (p.x >= 360 && p.x <= 428 && p.y >= 640 + pad0 && p.y <= 762 + pad0) { // 右侧拉杆：按住下拉蓄力
       if (this.phase === 'add' || this.ball?.mode === 'wait') {
-        this.charging = true; this.power = 0; this.leverStartY = p.y; this.leverTick = 0;
+        this.charging = true; this.leverStartY = 666 + pad0; this.power = Math.max(0, Math.min(1, (p.y - this.leverStartY) / 78)); this.leverTick = Math.floor(this.power * 4); // 按握把绝对位置算力，拉到底必满
         this.chargeTouchId = e.getID() ?? -1; this.pressedBtn = 'lever'; this.pressedId = e.getID() ?? -1;
       } else this.msg = '先开局出倍数，再拉杆发射';
       return;
@@ -417,7 +417,7 @@ export class MarbleGame extends Component {
     if (!this.charging || e.getID() !== this.chargeTouchId) return;
     const p = this.toGame(e);
     if (p.x < 318) { this.charging = false; this.power = 0; this.msg = '已取消发射，可重新拉杆'; return; } // 滑离拉杆区取消
-    this.power = Math.max(0, Math.min(1, (p.y - this.leverStartY) / 110)); // 拉距110px=满力，拉多深力多大
+    this.power = Math.max(0, Math.min(1, (p.y - this.leverStartY) / 78)); // 握把行程78px=满力，与画面拉距一致，拉到底必达100%
     const tick = Math.floor(this.power * 4);
     if (tick > this.leverTick) { this.leverTick = tick; this.vibrate(15); } // 过刻度轻震
   }
