@@ -245,7 +245,7 @@ export class MarbleGame extends Component {
   private fire() {
     const waiting = this.ball && this.ball.mode === 'wait';
     if (!waiting && this.phase !== 'add') return;
-    const vy = -(12 + 8 * this.power); // 弹簧锤初速：直道/弯道重力0.22，临界蓄力约30%恰能越过弯道，低于则滑回
+    const vy = -(12 + 8 * this.power); // 弹簧锤初速：直道/弯道重力0.22，临界蓄力约27%恰能越过弯道，低于则滑回
     if (waiting) { // 等候中的珠子原地再发射，不消耗新弹珠
       this.ball!.vy = vy; this.ball!.vx = 0; this.ball!.y = 600; this.ball!.mode = 'channel'; this.ball!.launchPower = this.power;
     } else {
@@ -313,15 +313,14 @@ export class MarbleGame extends Component {
           }
         } else if (ball.mode === 'arc') {
           ball.speed -= (0.22 * Math.cos(ball.angle) + 0.012) / 6; // 切向重力+轨道摩擦
-          if (ball.speed <= 0) { ball.mode = 'channel'; ball.x = 400; ball.y = 176; ball.vy = 0; continue; } // 弯道力竭滑回直道
-          ball.angle -= (ball.speed / 28) / 6; ball.spin = -ball.speed / ball.r; ball.rot += ball.spin / 6;
+          ball.angle -= (ball.speed / 28) / 6; ball.spin = -ball.speed / ball.r; ball.rot += ball.spin / 6; // speed可为负：力竭沿弧滑回，不瞬移
+          if (ball.angle >= 0 && ball.speed < 0) { ball.mode = 'channel'; ball.x = 400; ball.y = 176; ball.vy = -ball.speed; continue; }
           if (ball.angle <= -Math.PI / 2) { ball.x = 372; ball.y = 148; ball.mode = 'exit'; ball.vx = -ball.speed; ball.vy = 0; }
           else { ball.x = 372 + Math.cos(ball.angle) * 28; ball.y = 176 + Math.sin(ball.angle) * 28; }
         } else { // exit：顶部横轨，滚动摩擦+速度平方阻力，速度耗尽落入钉阵
           const sp = Math.abs(ball.vx);
           ball.vx += (0.06 + 0.006 * sp * sp) / 6; ball.x += ball.vx / 6;
           ball.spin = ball.vx / ball.r; ball.rot += ball.spin / 6;
-          if (ball.x <= 56) { ball.x = 56; ball.vx = Math.abs(ball.vx) * 0.4; ball.mode = 'drop'; break; }
           if (ball.vx >= -(1.5 + 1.5 * ball.launchPower)) { ball.mode = 'drop'; break; }
         }
       }
