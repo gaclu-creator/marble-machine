@@ -146,19 +146,18 @@ export class MarbleGame extends Component {
     const gn=new Node('gfx'); gn.addComponent(UITransform); this.node.addChild(gn); this.g = gn.addComponent(Graphics);
     let seed = 7; // 固定种子：每局钉阵布局完全一致（标准钉阵）
     const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-    // 钉阵：规整错排 8 行 × 8 列，顶行 y=202 / 底行 y=538 作为高度边界
-    for (let r = 0; r < 8; r++) for (let i = 0; i < 8; i++) {
+    // 钉阵：上 6 行错排 8 列，倒数第二行 9 列拦截贴墙通道，底行 8 列错开半格，无单独导流钉
+    for (let r = 0; r < 6; r++) for (let i = 0; i < 8; i++) {
       // 钉阵整体右移8，边缘钉再夹紧：墙与边缘钉的中心距至少18，大于碰撞半径15.5，
       // 球贴墙能严格物理地滑过，不形成墙-钉楔形口袋（旧版左上钉距墙仅13会卡死）
       let px = 68 + i * 40 + (r % 2 ? 16 : 0) + (rnd() - 0.5) * 6;
       if (i === 0) px = Math.max(px, 70);
       if (i === 7) px = Math.min(px, 362);
-      if (r === 7 && i === 0) px -= 6; // 底行两钉微调：暖2号、9号冷口（参数扫描选定，分布见README）
-      if (r === 7 && i === 6) px += 6;
       const py = 202 + r * 48;
       this.pins.push({ x: px, y: py });
     }
-    this.pins.push({ x: 355, y: 466 }); // 右侧导流钉：打断贴右墙直达10号口的通道
+    for (let i = 0; i < 9; i++) this.pins.push({ x: 68 + i * 37, y: 490 }); // 倒数第二行9列：边缘钉到364拦截贴墙通道
+    for (let i = 0; i < 8; i++) this.pins.push({ x: 76 + i * 40, y: 538 }); // 底行8列与上一行错开，不成竖列
     const wxAny = (globalThis as any).wx;
     if (wxAny?.onShow) wxAny.onShow(() => this.ensureAudio()); // 切回前台自愈音频
     input.on(Input.EventType.TOUCH_START, this.onTouchStart, this);
@@ -556,8 +555,10 @@ export class MarbleGame extends Component {
       [[90, 90], [330, 100], [60, 640], [390, 630]].forEach(c => this.text('✦', c[0], c[1], 20, C('#ffd23f', 200)));
     }
 
-    this.text('幸运钢珠台', 222, 36 - pad, 34, C('#c9477a', 110)); // 标题投影
-    this.text('幸运钢珠台', 220, 38 - pad, 34, C('#e75480'));
+    this.rr(12, 6 - pad, 416, 52, 18, C('#ff8fab')); // 机台招牌灯牌（粉彩机台B）
+    this.rr(16, 10 - pad, 408, 44, 15, C('#fff0f6'), C('#ffffff'), 2);
+    for (let i = 0; i < 12; i++) this.circle(42 + i * 32.5, 20 - pad, 4, C(i % 2 ? '#8ecae6' : '#ffd23f'));
+    this.text('幸运钢珠台', 220, 40 - pad, 26, C('#c9184a'));
     this.rr(31, 59 - pad, 384, 44, 16, C('#b3547e', 60)); // HUD 条投影
     this.rr(28, 62 - pad, 384, 44, 16, C('#ffffff', 235), C('#f5aec9'), 2);
     const stats: [string, string, string][] = [ // 顶栏信息徽章化：标签 / 值 / 底色
@@ -576,49 +577,51 @@ export class MarbleGame extends Component {
         this.text('?', bx + 76, cy + 8, 10, C('#ffffff'));
       }
     });
-    this.text(this.phase === 'add' && revealed ? '本局 ' + this.mult!.value + 'x，金色加投、减投1可退，再发射' : this.msg, 220, 115 - pad, 14, C('#a05a7a'), false);
+    this.text(this.phase === 'add' && revealed ? '本局 ' + this.mult!.value + 'x，金色加投、减投1可退，再发射' : this.msg, 220, 113 - pad, 12, C('#a05a7a'), false);
 
     // 机台：外框（深粉木框）+ 凹陷盘面 + 内阴影
-    this.rr(16, 116, 412, 522, 28, C('#7a2b4d', 90)); // 机身投影
-    this.rr(12, 120, 412, 522, 28, C('#a03a63'), C('#ffd9e5', 160), 2); // 机身外框
-    this.rr(18, 126, 400, 510, 24, C('#c24e7d')); // 框内衬
-    this.rr(24, 132, 388, 498, 20, C('#fff6f0', 235), C('#8f2f57', 120), 2); // 凹陷盘面
-    this.rr(24, 132, 388, 10, 5, C('#8f2f57', 55)); // 盘面顶部内阴影
-    this.rr(24, 132, 10, 498, 5, C('#8f2f57', 40)); // 盘面左侧内阴影
+    this.rr(16, 116, 412, 522, 28, C('#e56b8c', 90)); // 机身投影
+    this.rr(12, 120, 412, 522, 28, C('#ff8fab'), C('#ffffff'), 2.5); // 机身外框
+    this.rr(18, 126, 400, 510, 24, C('#ffb3c6')); // 框内衬
+    this.rr(24, 132, 388, 498, 20, C('#fffafd', 245), C('#ff8fab', 140), 2); // 凹陷盘面
+    this.rr(24, 132, 388, 10, 5, C('#e56b8c', 45)); // 盘面顶部内阴影
+    this.rr(24, 132, 10, 498, 5, C('#e56b8c', 32)); // 盘面左侧内阴影
     this.rr(402, 132, 10, 498, 5, C('#ffffff', 70)); // 右侧受光边
     // 左侧挡板：糖果拐棍纹立柱（白底 + 粉斜纹 + 金色端帽），对齐物理墙位（球面贴墙 x=42）；右侧以太空轨道收边，不画墙
     for (const wx of [42]) {
-      this.rr(wx - 4, 192, 8, 364, 4, C('#ffffff', 240), C('#f5aec9'), 1.5);
-      for (let y = 200; y < 552; y += 13) this.line(wx - 3.5, y + 5, wx + 3.5, y - 5, C('#ff8fb3'), 3);
-      this.circle(wx, 192, 4.5, C('#ffd23f'), C('#ffffff', 200), 1);
-      this.circle(wx, 556, 4.5, C('#ffd23f'), C('#ffffff', 200), 1);
+      this.rr(wx - 4, 192, 8, 364, 4, C('#ffe5ec', 245), C('#ff8fab'), 1.5);
+      this.line(wx, 200, wx, 548, C('#ffffff', 200), 2);
+      this.circle(wx, 192, 4.5, C('#ff8fab'), C('#ffffff', 200), 1);
+      this.circle(wx, 556, 4.5, C('#ff8fab'), C('#ffffff', 200), 1);
     }
-    this.pins.forEach((p, i) => { // 金属钉：投影+钉身+彩色钉头+高光
-      this.circle(p.x + 1.5, p.y + 2, 5.5, C('#8f2f57', 70));
-      this.circle(p.x, p.y, 5.5, C('#9aa5b5'), C('#5f6b7d'), 1);
-      this.circle(p.x, p.y, 4, C('#d7dee9'));
-      this.circle(p.x, p.y, 2.6, C(PIN_COLORS[i % 4]));
-      this.circle(p.x - 1.4, p.y - 1.6, 1.3, C('#ffffff', 240));
+    const PIN_CANDY: [string, string][] = [['#ff8fab', '#ffd9e5'], ['#8ecae6', '#d8f1fb'], ['#ffd23f', '#fff0b3'], ['#95d5b2', '#dcf5e6']];
+    this.pins.forEach((p, i) => { // 卡通糖果钉：粗描边+扁平亮色+大高光+腮红点
+      const [main, light] = PIN_CANDY[i % 4];
+      this.circle(p.x + 1.2, p.y + 2.4, 6, C('#e56b8c', 55)); // 落影
+      this.circle(p.x, p.y, 6, C(main), C('#a4133c'), 1.6); // 糖果钉身+粗描边
+      this.circle(p.x - 0.8, p.y - 1, 3.6, C(light)); // 亮面
+      this.circle(p.x - 2, p.y - 2.6, 1.5, C('#ffffff')); // 大高光
+      this.circle(p.x + 2.6, p.y + 2.2, 1.1, C('#ff5d8f', 170)); // 腮红点
     });
 
     // 奖励口：奶油台面 + 统一深色口袋 + 糖果立柱
-    this.rr(33, 557, 386, 66, 14, C('#b3547e', 40)); // 台面投影
-    this.rr(30, 554, 386, 66, 14, C('#fff0f5'), C('#f5aec9'), 2);
+    this.rr(33, 557, 386, 66, 14, C('#e56b8c', 45)); // 台面投影
+    this.rr(30, 554, 386, 66, 14, C('#ffe5ec'), C('#ffffff'), 2);
     for (let i = 1; i < CONFIG.slotCount; i++) { // 口袋间糖果立柱
-      this.rr(34 + i * 35.2 - 3.1, 558, 3, 52, 1.5, C('#f5aec9'), C('#ffffff', 110), 1);
+      this.rr(34 + i * 35.2 - 3.1, 558, 3, 52, 1.5, C('#ffb3c6'), C('#ffffff', 140), 1);
     }
     for (let i = 0; i < CONFIG.slotCount; i++) {
       const sx = 34 + i * 35.2, on = this.lit.has(i) && revealed, cx = sx + 16;
-      this.rr(sx + 2, 560, 28, 48, 10, C('#3d1830', 235), C('#ffffff', 70), 1.5); // 统一口袋内芯
+      this.rr(sx + 2, 560, 28, 48, 10, on ? C('#ffd23f') : C('#fff0f6'), C('#ffb3c6'), 1.5); // 口袋：亮口金、未亮粉
       this.rr(sx + 4, 600, 24, 6, 3, C('#ffffff', 36)); // 口袋底部反光
       if (on) {
         const pulse = 0.5 + 0.5 * Math.sin(now / 170 + i);
-        this.rr(sx + 4, 562, 24, 44, 8, C(CANDY[i], Math.round(120 + 60 * pulse))); // 糖果内芯光
+        this.rr(sx + 4, 562, 24, 44, 8, C('#ffffff', Math.round(50 + 50 * pulse))); // 亮口内光
         this.rr(sx + 2, 560, 28, 48, 10, C('#ffffff', 0), C('#ffd23f', Math.round(150 + 90 * pulse)), 3); // 金框呼吸
-        this.rr(sx + 4, 576, 24, 16, 8, C('#ffd23f'), C('#ffffff', 200), 1.5); // 口内倍数胶囊
+        this.rr(sx + 4, 576, 24, 16, 8, C('#ffffff'), C('#ffb3c6'), 1.5); // 口内倍数胶囊
         this.text(this.mult!.value + 'x', cx, 584, 11, C('#7a4500'));
       } else {
-        this.circle(cx, 592, 3, C('#ffffff', revealed ? 50 : 80)); // 指示灯：揭晓后熄灭
+        this.circle(cx, 592, 3, C('#ff8fab', revealed ? 60 : 130)); // 指示灯：揭晓后熄灭
       }
     }
 
@@ -649,7 +652,7 @@ export class MarbleGame extends Component {
     }
 
     // 外圈发射轨道：底带连直道与弯轨一体（全程等宽），轨线连续，风格上下一致
-    g.fillColor = C('#ffffff'); // 糖果白底
+    g.fillColor = C('#ffd9e5'); // 发射轨道粉槽
     g.moveTo(X(390), Y(618));
     g.lineTo(X(390), Y(176));
     for (let a = 0; a >= -Math.PI / 2; a -= Math.PI / 72) g.lineTo(X(372 + Math.cos(a) * 18), Y(176 + Math.sin(a) * 18));
@@ -657,33 +660,11 @@ export class MarbleGame extends Component {
     for (let a = -Math.PI / 2; a <= 0; a += Math.PI / 72) g.lineTo(X(372 + Math.cos(a) * 38), Y(176 + Math.sin(a) * 38));
     g.lineTo(X(410), Y(618));
     g.close(); g.fill();
-    g.strokeColor = C('#f0a0bf'); g.lineWidth = 2.5 * S; g.stroke(); // 外缘描边：轨道轮廓更清晰
-    // 直道拐棍糖斜纹（与左立柱同款）+ 弯轨粉白旋转扇纹 + 轨道末端金色端帽
-    g.strokeColor = C('#ff8fb3'); g.lineWidth = 3 * S;
-    for (let y = 614; y > 212; y -= 13) { g.moveTo(X(390), Y(y + 5)); g.lineTo(X(410), Y(y - 5)); g.stroke(); }
-    const wedge = (a0: number, a1: number, col: string) => {
-      g.fillColor = C(col);
-      g.moveTo(X(372 + Math.cos(a0) * 38), Y(176 + Math.sin(a0) * 38));
-      for (let a = a0; a >= a1; a -= Math.PI / 72) g.lineTo(X(372 + Math.cos(a) * 38), Y(176 + Math.sin(a) * 38));
-      for (let a = a1; a <= a0; a += Math.PI / 72) g.lineTo(X(372 + Math.cos(a) * 18), Y(176 + Math.sin(a) * 18));
-      g.close(); g.fill();
-    };
-    for (let k = 0; k < 8; k++) wedge(-k * Math.PI / 16, -(k + 1) * Math.PI / 16, k % 2 ? '#ffffff' : '#ff8fb3');
-    g.strokeColor = C('#ffffff', 170); g.lineWidth = 1.2 * S; // 扇面分界径向白线：细密风车格纹
-    for (let k = 0; k <= 8; k++) { const a = -k * Math.PI / 16; g.moveTo(X(372 + Math.cos(a) * 18), Y(176 + Math.sin(a) * 18)); g.lineTo(X(372 + Math.cos(a) * 38), Y(176 + Math.sin(a) * 38)); g.stroke(); }
-    // 弯轨末端自然收尾：白描边勾勒封口，不再加任何金色元素（避免在弯轨口形成歧义色块）
-    // 中央虚线全程导视（直道 + 弯轨）
-    g.strokeColor = C('#ff8fb3', 140); g.lineWidth = 1.5 * S;
-    for (let y = 600; y > 186; y -= 15) { g.moveTo(X(400), Y(y)); g.lineTo(X(400), Y(y - 7)); }
-    for (let a = 0; a >= -Math.PI / 2 + Math.PI / 36; a -= Math.PI / 12) {
-      const a1 = Math.max(a - Math.PI / 24, -Math.PI / 2);
-      g.moveTo(X(372 + Math.cos(a) * 28), Y(176 + Math.sin(a) * 28));
-      g.lineTo(X(372 + Math.cos(a1) * 28), Y(176 + Math.sin(a1) * 28));
-    }
-    g.stroke();
+    g.strokeColor = C('#ff8fab'); g.lineWidth = 2.5 * S; g.stroke(); // 外缘描边：轨道轮廓更清晰
+    this.line(400, 610, 400, 190, C('#ff8fab', 160), 3); // 直道槽心
     // 顶部固定横轨：凹槽（深槽+受光下沿），无入口标记预告，落点靠手感
-    this.rr(49, 156, 336, 11, 5.5, C('#e8d5dd'), C('#c98aa8'), 1.5);
-    this.rr(52, 159, 330, 5, 2.5, C('#b98aa0', 160)); // 槽心阴影
+    this.rr(49, 156, 336, 11, 5.5, C('#ffe5ec'), C('#ffb3c6'), 1.5);
+    this.rr(52, 159, 330, 5, 2.5, C('#ffb3c6', 170)); // 槽心阴影
     this.line(52, 166, 382, 166, C('#ffffff', 200), 1.5); // 槽下沿受光
     // MAX蓄力拖尾：满力出弯时速度线残影，强化一刹那飞出来的感觉
     if (this.ball && this.ball.launchPower > 0.9 && (this.ball.mode === 'channel' || this.ball.mode === 'arc' || this.ball.mode === 'exit' || this.ball.mode === 'drop')) {
@@ -784,25 +765,26 @@ export class MarbleGame extends Component {
       this.text('点「开局出倍数」开始游戏', 220, gy - 6, 17, C('#c2185b'));
       this.text('选好投入，祝好运 ✦', 220, gy + 14, 13, C('#a05a7a'), false);
     }
+    this.rr(12, 634 + pad, 416, 126, 20, C('#ffe5ec', 245), C('#ffffff'), 2.5); // 底部控制面板
     // 按钮
     for (const b of BUTTONS) {
       const disabled = (b.id === 'start' && this.phase !== 'bet')
         || (b.id.startsWith('bet') && this.phase === 'fly') || (b.id === 'minus' && (this.phase === 'fly' || this.bet <= CONFIG.minBet));
-      let fill = '#f06292'; // 糖果粉：投注类按钮默认色
+      let fill = '#ff8fab'; // 粉彩粉：投注类按钮默认色
       if (disabled) fill = '#9aa3ad';
-      else if (b.id === 'start') fill = '#f2a93b';
-      else if (b.id === 'minus') fill = '#9b5de5'; // 减投：糖果紫
-      else if (b.id === 'ad') fill = '#6bcb77';    // 广告补珠：糖果绿
-      else if (b.id.startsWith('bet') && this.phase === 'add') fill = '#e4396f'; // 加投激活：深玫瑰
+      else if (b.id === 'start') fill = '#ffd23f';
+      else if (b.id === 'minus') fill = '#ffb3c6'; // 减投：浅粉
+      else if (b.id === 'ad') fill = '#ff8fab';    // 广告补珠：粉
+      else if (b.id.startsWith('bet') && this.phase === 'add') fill = '#ff5d8f'; // 加投激活：深粉
       const pressed = !disabled && this.pressedBtn === b.id; // 按压反馈：整体下沉 + 变暗
       const hot = !disabled && b.id.startsWith('bet') && this.phase === 'add'; // 加投激活态：金边呼吸
-      this.rr(b.x, b.y + pad + 4, b.w, b.h, 13, C('#7a2b4d', 110)); // 立体键底座阴影
+      this.rr(b.x, b.y + pad + 4, b.w, b.h, 13, C('#e56b8c', 100)); // 立体键底座阴影
       this.rr(b.x, b.y + pad + (pressed ? 3 : 0), b.w, b.h, 13, C(fill), hot ? C('#ffd23f', 170 + Math.round(60 * Math.sin(now / 160))) : C('#ffffff'), hot ? 3 : 2);
       if (!pressed) this.rr(b.x + 4, b.y + pad + 3, b.w - 8, 12, 6, C('#ffffff', 70)); // 键面高光
       if (pressed) this.rr(b.x + 2, b.y + pad + 5, b.w - 4, b.h - 6, 11, C('#000000', 36));
       {
         const label = b.id.startsWith('bet') && this.phase === 'add' ? '加投' + b.label : b.label;
-        this.text(label, b.x + b.w / 2, b.y + b.h / 2 + pad + (pressed ? 2 : 0), 16, disabled ? C('#e5e7eb') : C('#ffffff'));
+        this.text(label, b.x + b.w / 2, b.y + b.h / 2 + pad + (pressed ? 2 : 0), 16, disabled ? C('#f1f1f1') : b.id === 'start' ? C('#590d22') : C('#ffffff'));
       }
     }
 
@@ -811,16 +793,16 @@ export class MarbleGame extends Component {
       let pull = this.charging ? this.power : 0;
       if (!this.charging && this.leverSnapAt) { const t = (now - this.leverSnapAt) / 180; pull = t >= 1 ? 0 : this.leverSnapFrom * (1 - t) * (1 - t); }
       const lx = 394, top = 652 + pad2, knobY = top + 14 + pull * 78;
-      this.rr(364, 640 + pad2, 60, 118, 16, C('#7a2b4d', 90));
-      this.rr(362, 642 + pad2, 60, 118, 16, ready ? C('#a03a63') : C('#9aa3ad'), C('#ffd9e5', 170), 2);
-      this.rr(lx - 5, top, 10, 96, 5, C('#5c1f3a', 200)); // 拉杆槽
-      for (let i = 0; i < 7; i++) { const sy = top + 8 + i * 12; this.line(lx - 9, sy, lx + 9, sy + 6, C('#ffd9e5', ready ? 200 : 110), 2.5); } // 弹簧
+      this.rr(364, 640 + pad2, 60, 118, 16, C('#e56b8c', 80));
+      this.rr(362, 642 + pad2, 60, 118, 16, ready ? C('#fff0f6') : C('#e9e9e9'), C('#ffffff'), 2);
+      this.rr(lx - 5, top, 10, 96, 5, C('#ffb3c6', 220)); // 拉杆槽
+      for (let i = 0; i < 7; i++) { const sy = top + 8 + i * 12; this.line(lx - 9, sy, lx + 9, sy + 6, C('#ff8fab', ready ? 220 : 120), 2.5); } // 弹簧
       for (const t of [0.3, 0.6, 1]) this.line(lx + 12, top + 14 + t * 78, lx + 20, top + 14 + t * 78, C('#ffd23f', 220), 2.5); // 刻度
       this.line(lx, top + 6, lx, knobY, C('#e8edf5'), 5); // 拉杆杆身
       this.circle(lx, knobY + 4, 17, C('#7a2b4d', 100));
-      this.circle(lx, knobY, 17, ready ? C('#ff5a4e') : C('#b6bec9'), C('#ffffff'), 2.5); // 握把
+      this.circle(lx, knobY, 17, ready ? C('#ff5d8f') : C('#b6bec9'), C('#ffffff'), 2.5); // 握把
       this.circle(lx - 5, knobY - 6, 5, C('#ffffff', 160));
-      this.text(this.charging ? Math.round(this.power * 100) + '%' : '拉杆', lx, 748 + pad2, 13, C('#ffffff'));
+      this.text(this.charging ? Math.round(this.power * 100) + '%' : '拉杆', lx, 748 + pad2, 13, C('#c9184a'));
     }
     if (this.showCardInfo) { // 卡片图鉴：8 张猪猪卡全集 4×2 收集册 + 进度（画在按钮之上，完整遮盖）
       const pad = this.padV();
@@ -848,7 +830,7 @@ export class MarbleGame extends Component {
       const win = this.bet * this.mult.value;
       const cards = Math.floor((win - this.bet) / CONFIG.cardPerCard); // 与结算一致：按净赢算卡
       this.rr(103, 132, 240, 24, 12, C('#8f2350', 80));
-      this.rr(100, 134, 240, 24, 12, C('#c8102e', 245), C('#ffd23f'), 2.5);
+      this.rr(100, 134, 240, 24, 12, C('#ff5d8f', 245), C('#ffd23f'), 2.5);
       this.text('预计奖励：' + win + ' 颗' + (cards > 0 ? ' · 卡片 ' + cards + ' 张' : ''), 220, 146, 15, C('#ffffff'), true);
     }
 
