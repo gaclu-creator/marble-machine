@@ -661,11 +661,20 @@ export class MarbleGame extends Component {
     g.lineTo(X(410), Y(618));
     g.close(); g.fill();
     g.strokeColor = C('#ff8fab'); g.lineWidth = 2.5 * S; g.stroke(); // 外缘描边：轨道轮廓更清晰
-    this.line(400, 610, 400, 190, C('#ff8fab', 160), 3); // 直道槽心
-    // 顶部固定横轨：凹槽（深槽+受光下沿），无入口标记预告，落点靠手感
-    this.rr(49, 156, 336, 11, 5.5, C('#ffe5ec'), C('#ffb3c6'), 1.5);
-    this.rr(52, 159, 330, 5, 2.5, C('#ffb3c6', 170)); // 槽心阴影
-    this.line(52, 166, 382, 166, C('#ffffff', 200), 1.5); // 槽下沿受光
+    this.line(394, 612, 394, 192, C('#ffffff', 140), 2); // 内侧柔光轨线，与机身白边呼应
+    // 炫酷流光：光点沿直道上行、绕弯、再向左横扫顶部（代替横轨，物理不变）
+    const flowCols = ['#ff6d93', '#ffd166', '#7bdff2', '#ffffff'];
+    const flowT = (now / 6) % 900; // 全程约900px循环
+    for (let i = 0; i < 14; i++) {
+      const d = (flowT + i * 64) % 900;
+      let fx = 400, fy = 612 - d;
+      if (d > 436 && d <= 480) { const a = -((d - 436) / 44) * Math.PI / 2; fx = 372 + Math.cos(a) * 28; fy = 176 + Math.sin(a) * 28; }
+      else if (d > 480) { fx = 372 - (d - 480); fy = 148; }
+      if (fx < 56) continue;
+      const col = flowCols[i % 4];
+      this.circle(fx, fy, 5.5, C(col, 55)); // 光晕
+      this.circle(fx, fy, 2.6, C(col, 220)); // 光点芯
+    }
     // MAX蓄力拖尾：满力出弯时速度线残影，强化一刹那飞出来的感觉
     if (this.ball && this.ball.launchPower > 0.9 && (this.ball.mode === 'channel' || this.ball.mode === 'arc' || this.ball.mode === 'exit' || this.ball.mode === 'drop')) {
       for (let i = 1; i <= 3; i++) this.circle(this.ball.x - this.ball.vx * i * 1.6, this.ball.y - this.ball.vy * i * 1.6, 10 - i * 2, C('#ff6d93', 90 - i * 25));
