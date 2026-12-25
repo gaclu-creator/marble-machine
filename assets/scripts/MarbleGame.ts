@@ -146,7 +146,7 @@ export class MarbleGame extends Component {
     const gn=new Node('gfx'); gn.addComponent(UITransform); this.node.addChild(gn); this.g = gn.addComponent(Graphics);
     let seed = 7; // 固定种子：每局钉阵布局完全一致（标准钉阵）
     const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-    // 钉阵：上 6 行错排 8 列，倒数第二行 9 列拦截贴墙通道，底行 8 列错开半格，无单独导流钉
+    // 钉阵：上 6 行错排 8 列，倒数第二行 9 列压低贴墙直达通道，底行 8 列错开半格，无单独导流钉
     for (let r = 0; r < 6; r++) for (let i = 0; i < 8; i++) {
       // 钉阵整体右移8，边缘钉再夹紧：墙与边缘钉的中心距至少18，大于碰撞半径15.5，
       // 球贴墙能严格物理地滑过，不形成墙-钉楔形口袋（旧版左上钉距墙仅13会卡死）
@@ -156,7 +156,7 @@ export class MarbleGame extends Component {
       const py = 202 + r * 48;
       this.pins.push({ x: px, y: py });
     }
-    for (let i = 0; i < 9; i++) this.pins.push({ x: 68 + i * 37, y: 490 }); // 倒数第二行9列：边缘钉到364拦截贴墙通道
+    for (let i = 0; i < 9; i++) this.pins.push({ x: 68 + i * 37, y: 490 }); // 倒数第二行9列：边缘钉68/364距墙钳位16.0，碰撞半径15.5，余量仅0.5——贴墙球物理上不碰撞照样滑过，靠布局压低贴墙直达概率；调钉位/碰撞半径/墙钳前先重跑此点定向验证
     for (let i = 0; i < 8; i++) this.pins.push({ x: 76 + i * 40, y: 538 }); // 底行8列与上一行错开，不成竖列
     const wxAny = (globalThis as any).wx;
     if (wxAny?.onShow) wxAny.onShow(() => this.ensureAudio()); // 切回前台自愈音频
