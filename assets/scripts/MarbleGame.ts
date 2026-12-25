@@ -23,7 +23,7 @@ const CONFIG = {
   ],
 };
 
-interface Ball { x: number; y: number; vx: number; vy: number; r: number; mode: string; angle: number; speed: number; slotIdx: number; slotT: number; launchPower: number; }
+interface Ball { x: number; y: number; vx: number; vy: number; r: number; mode: string; angle: number; speed: number; slotIdx: number; slotT: number; launchPower: number; rot: number; spin: number; }
 interface Btn { id: string; label: string; x: number; y: number; w: number; h: number; }
 
 // 猪猪卡全集：8 张一套，出卡时在对应稀有度内随机抽取
@@ -38,14 +38,13 @@ const CARD_DEFS: { name: string; rarity: 'common' | 'rare' | 'epic'; hue: string
   { name: '星光猪', rarity: 'epic', hue: '#f9b8d0' },
 ];
 const BUTTONS: Btn[] = [
-  { id: 'bet1', label: '+1', x: 20, y: 650, w: 70, h: 44 },
-  { id: 'bet5', label: '+5', x: 100, y: 650, w: 70, h: 44 },
-  { id: 'bet10', label: '+10', x: 180, y: 650, w: 70, h: 44 },
-  { id: 'bet20', label: '+20', x: 260, y: 650, w: 70, h: 44 },
-  { id: 'minus', label: '减投1', x: 340, y: 650, w: 80, h: 44 },
-  { id: 'start', label: '开局出倍数', x: 20, y: 705, w: 150, h: 48 },
-  { id: 'launch', label: '按住蓄力发射', x: 180, y: 705, w: 150, h: 48 },
-  { id: 'ad', label: '广告补50', x: 340, y: 705, w: 80, h: 48 },
+  { id: 'bet1', label: '+1', x: 20, y: 650, w: 62, h: 44 },
+  { id: 'bet5', label: '+5', x: 88, y: 650, w: 62, h: 44 },
+  { id: 'bet10', label: '+10', x: 156, y: 650, w: 62, h: 44 },
+  { id: 'bet20', label: '+20', x: 224, y: 650, w: 62, h: 44 },
+  { id: 'minus', label: '减投1', x: 292, y: 650, w: 60, h: 44 },
+  { id: 'start', label: '开局出倍数', x: 20, y: 705, w: 210, h: 48 },
+  { id: 'ad', label: '广告补50', x: 242, y: 705, w: 110, h: 48 },
 ];
 
 const PIN_COLORS = ['#1e88e5', '#fdd835', '#43a047', '#fb8c00'];
@@ -65,12 +64,15 @@ export class MarbleGame extends Component {
   private lit = new Set<number>();
   private ball: Ball | null = null;
   private power = 0;
-  private powerDir = 1;
   private charging = false;
   private pressedBtn = '';  // 正在按压的按钮 id（按下视觉反馈）
   private pressedId = -1;   // 按压触点 id（防多触点误清）
   private showCardInfo = false; // 集卡规则浮层开关（点击顶栏卡片徽章）
   private chargeTouchId = -1;
+  private leverStartY = 0;   // 拉杆按下时的触点 y（游戏坐标）
+  private leverTick = 0;     // 蓄力刻度震动档位
+  private leverSnapAt = 0;   // 拉杆松手回弹动画起始时刻
+  private leverSnapFrom = 0; // 回弹起始拉距（0-1）
   private msg = '先投入弹珠开局，最低5颗';
   private multAt = 0;
   private result: { win: boolean; text: string; sub: string } | null = null;
@@ -203,7 +205,9 @@ export class MarbleGame extends Component {
   }
   private vibrate(ms = 30) { try { const wx = (globalThis as any).wx; if (wx?.vibrateShort) wx.vibrateShort({ type: ms > 50 ? 'heavy' : 'light' }); else if ((globalThis as any).navigator?.vibrate) (globalThis as any).navigator.vibrate(ms); } catch (e) {} }
   private sfxLaunch() { this.tone(520, 0.12); this.tone(780, 0.12, 0.07); this.vibrate(30); }
-  private sfxPin() { const now = Date.now(); if (now - this.lastPinSound < 70) return; this.lastPinSound = now; this.tone(900 + Math.random() * 500, 0.04, 0, 0.05); }
+  private sfxPin(impact = 2) { const now = Date.now(); if (now - this.lastPinSound < 45) return; this.lastPinSound = now;
+    const v = Math.min(0.16, 0.04 + impact * 0.018); // 金属脆响：双高频短音，音量随撞击力度
+    this.tone(2100 + Math.random() * 600, 0.035, 0, v); this.tone(3400 + Math.random() * 800, 0.02, 0, v * 0.6); }
   private sfxWin() { [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.16, i * 0.09, 0.14)); this.vibrate(80); }
   private sfxLose() { this.tone(320, 0.18); this.tone(220, 0.24, 0.12); this.vibrate(50); }
   private sfxCard() { [784, 988, 1318].forEach((f, i) => this.tone(f, 0.18, i * 0.1, 0.13)); this.vibrate(60); }
@@ -241,12 +245,12 @@ export class MarbleGame extends Component {
   private fire() {
     const waiting = this.ball && this.ball.mode === 'wait';
     if (!waiting && this.phase !== 'add') return;
-    const vy = -(5.2 + Math.pow(this.power, 1.2) * 12.8); // 临界蓄力恰为30%：低于30%冲不到弯道滑回，与蓄力条临界线和文案一致
+    const vy = -(12 + 8 * this.power); // 弹簧锤初速：直道/弯道重力0.22，临界蓄力约30%恰能越过弯道，低于则滑回
     if (waiting) { // 等候中的珠子原地再发射，不消耗新弹珠
       this.ball!.vy = vy; this.ball!.vx = 0; this.ball!.y = 600; this.ball!.mode = 'channel'; this.ball!.launchPower = this.power;
     } else {
       this.phase = 'fly';
-      this.ball = { x: 400, y: 600, vx: 0, vy, r: 10, mode: 'channel', angle: 0, speed: 0, slotIdx: 0, slotT: 0, launchPower: this.power };
+      this.ball = { x: 400, y: 600, vx: 0, vy, r: 10, mode: 'channel', angle: 0, speed: 0, slotIdx: 0, slotT: 0, launchPower: this.power, rot: 0, spin: 0 };
     }
     this.power = 0;
     this.sfxLaunch();
@@ -295,29 +299,32 @@ export class MarbleGame extends Component {
     if (!ball) return;
     const dt = 1;
     if (ball.mode === 'wait') return; // 原地等候：不参与物理
-    if (ball.mode === 'channel') {
-      ball.y += ball.vy * dt; ball.vy += 0.08 * dt;
-      if (ball.vy > 6) ball.vy = 6; // 滑回时受轨道摩擦限制，缓慢下滑而非自由落体
-      if (ball.y <= 176) { ball.mode = 'arc'; ball.angle = 0; ball.speed = Math.max(2.2, Math.abs(ball.vy)); }
-      else if (ball.vy >= 0 && ball.y >= 600) { // 力度不足：滑回发射口原地等候，待玩家再次发射（不消耗弹珠）
-        ball.x = 400; ball.y = 600; ball.vx = 0; ball.vy = 0; ball.mode = 'wait';
-        this.msg = '力量太小滑回来了，蓄到 30% 以上再松手'; // 临界30%；不扣弹珠可原地重发
+    if (ball.mode === 'channel' || ball.mode === 'arc' || ball.mode === 'exit') {
+      // 连贯物理：直道→弯道→横轨同一速度积分，重力0.22全程作用（弯道按切向分量），
+      // 出弯速度由实际速度算，不再公式重置；6子步防高速跳变
+      for (let k = 0; k < 6; k++) {
+        if (ball.mode === 'channel') {
+          ball.vy += 0.22 / 6; ball.y += ball.vy / 6; ball.spin = ball.vy / ball.r; ball.rot += ball.spin / 6;
+          if (ball.y <= 176 && ball.vy < 0) { ball.mode = 'arc'; ball.angle = 0; ball.speed = Math.abs(ball.vy); }
+          else if (ball.vy >= 0 && ball.y >= 600) { // 力度不足：滑回发射口原地等候（不消耗弹珠）
+            ball.x = 400; ball.y = 600; ball.vx = 0; ball.vy = 0; ball.mode = 'wait';
+            this.msg = '力量太小滑回来了，拉杆再拉深一点再松手';
+            break;
+          }
+        } else if (ball.mode === 'arc') {
+          ball.speed -= (0.22 * Math.cos(ball.angle) + 0.012) / 6; // 切向重力+轨道摩擦
+          if (ball.speed <= 0) { ball.mode = 'channel'; ball.x = 400; ball.y = 176; ball.vy = 0; continue; } // 弯道力竭滑回直道
+          ball.angle -= (ball.speed / 28) / 6; ball.spin = -ball.speed / ball.r; ball.rot += ball.spin / 6;
+          if (ball.angle <= -Math.PI / 2) { ball.x = 372; ball.y = 148; ball.mode = 'exit'; ball.vx = -ball.speed; ball.vy = 0; }
+          else { ball.x = 372 + Math.cos(ball.angle) * 28; ball.y = 176 + Math.sin(ball.angle) * 28; }
+        } else { // exit：顶部横轨，滚动摩擦+速度平方阻力，速度耗尽落入钉阵
+          const sp = Math.abs(ball.vx);
+          ball.vx += (0.06 + 0.006 * sp * sp) / 6; ball.x += ball.vx / 6;
+          ball.spin = ball.vx / ball.r; ball.rot += ball.spin / 6;
+          if (ball.x <= 56) { ball.x = 56; ball.vx = Math.abs(ball.vx) * 0.4; ball.mode = 'drop'; break; }
+          if (ball.vx >= -(1.5 + 1.5 * ball.launchPower)) { ball.mode = 'drop'; break; }
+        }
       }
-      return;
-    }
-    if (ball.mode === 'arc') {
-      ball.speed = Math.max(1.8, ball.speed - 0.025 * dt);
-      ball.angle -= Math.min(0.35, ball.speed / 28) * dt; // 角速度=线速度/弯道半径28（物理关系），上限防单帧跳变
-      if (ball.angle <= -Math.PI / 2) { ball.x = 372; ball.y = 148; ball.mode = 'exit'; ball.vx = -(2 + 7 * Math.pow(ball.launchPower, 0.70)); ball.vy = 0; } // 蓄力只决定出弯初速（满力9、弱力约4.1），固定轨道摩擦减速决定入钉阵位置，力越大入口越左
-      else { ball.x = 372 + Math.cos(ball.angle) * 28; ball.y = 176 + Math.sin(ball.angle) * 28; }
-      return;
-    }
-    if (ball.mode === 'exit') {
-      // 固定顶部轨道+摩擦减速：蓄力只决定初速，速度越大沿轨道走得越远、入钉阵位置越左（真实弹珠机做法，无移动轨末、无反弹挡板）
-      ball.x += ball.vx * dt;
-      ball.vx += 0.20 * dt; // 轨道摩擦
-      if (ball.x <= 56) { ball.x = 56; ball.vx = Math.abs(ball.vx) * 0.4; ball.mode = 'drop'; return; } // 满力冲到左墙轻弹入钉阵
-      if (ball.vx >= -(1.5 + 1.5 * ball.launchPower)) ball.mode = 'drop'; // 速度耗尽，沿重力落入钉阵
       return;
     }
     if (ball.mode === 'slot') { this.stepSlot(ball); return; }
@@ -326,7 +333,7 @@ export class MarbleGame extends Component {
       const sp0 = Math.hypot(ball.vx, ball.vy);
       if (sp0 > 11) { ball.vx *= 11 / sp0; ball.vy *= 11 / sp0; } // 速度上限，子步位移远小于碰撞半径防穿钉
       ball.vy += 0.1083; const drag = 1 - 0.0003 * sp0; ball.vx *= drag; ball.vy *= drag; // 重力0.65/帧 + 与速度成正比的空气阻力，MAX撞钉后速度衰减不匀速
-      ball.x += ball.vx / 6; ball.y += ball.vy / 6;
+      ball.x += ball.vx / 6; ball.y += ball.vy / 6; ball.rot += (ball.vx / ball.r + ball.spin) / 6; ball.spin *= 0.995;
       for (let iter = 0; iter < 3; iter++) {
         if (ball.x < 52) { ball.x = 52; if (ball.vx < -1.2) ball.vx = -ball.vx * 0.4; else if (ball.vx < 0) ball.vx = 0; }
         if (ball.x > 380 && ball.y > 180) { ball.x = 380; if (ball.vx > 1.2) ball.vx = -ball.vx * 0.4; else if (ball.vx > 0) ball.vx = 0; }
@@ -341,7 +348,8 @@ export class MarbleGame extends Component {
             ball.vx -= 1.5 * dot * nx; ball.vy -= 1.5 * dot * ny;
             const tx = -ny, ty = nx, tan = ball.vx * tx + ball.vy * ty;
             ball.vx -= tan * 0.22 * tx; ball.vy -= tan * 0.22 * ty;
-            if (iter === 0 && k === 0) this.sfxPin();
+            ball.spin += (tan * 0.35) / ball.r; // 撞钉带出自转
+            if (iter === 0 && k === 0) this.sfxPin(-dot);
           } else if (dot < 0) {
             ball.vx -= dot * nx; ball.vy -= dot * ny; // 低速接触不反弹，只去掉法向速度保留切向滚动
           }
@@ -391,23 +399,35 @@ export class MarbleGame extends Component {
       this.pressedBtn = ''; this.pressedId = -1;
       return;
     }
+    if (p.x >= 360 && p.x <= 428 && p.y >= 640 + pad0 && p.y <= 762 + pad0) { // 右侧拉杆：按住下拉蓄力
+      if (this.phase === 'add' || this.ball?.mode === 'wait') {
+        this.charging = true; this.power = 0; this.leverStartY = p.y; this.leverTick = 0;
+        this.chargeTouchId = e.getID() ?? -1; this.pressedBtn = 'lever'; this.pressedId = e.getID() ?? -1;
+      } else this.msg = '先开局出倍数，再拉杆发射';
+      return;
+    }
     const b = this.hit(e);
     if (!b) return;
     this.pressedBtn = b.id;
     this.pressedId = e.getID() ?? -1;
-    if (b.id === 'launch' && (this.phase === 'add' || this.ball?.mode === 'wait')) { this.charging = true; this.power = 0; this.powerDir = 1; this.chargeTouchId = e.getID() ?? -1; }
-    else if (b.id === 'start') this.startRound();
+    if (b.id === 'start') this.startRound();
     else if (b.id === 'ad') { this.balance += CONFIG.adReward; this.saveGame(); this.msg = '广告占位，补珠 ' + CONFIG.adReward + ' 颗'; }
     else if (b.id === 'minus') this.minusBet();
     else if (b.id.startsWith('bet') && this.phase !== 'fly') this.addBet(Number(b.id.slice(3)));
   }
   private onTouchMove(e: EventTouch) {
     if (!this.charging || e.getID() !== this.chargeTouchId) return;
-    const b = this.hit(e);
-    if (!b || b.id !== 'launch') { this.charging = false; this.power = 0; this.msg = '已取消发射，可重新蓄力'; }
+    const p = this.toGame(e);
+    if (p.x < 318) { this.charging = false; this.power = 0; this.msg = '已取消发射，可重新拉杆'; return; } // 滑离拉杆区取消
+    this.power = Math.max(0, Math.min(1, (p.y - this.leverStartY) / 110)); // 拉距110px=满力，拉多深力多大
+    const tick = Math.floor(this.power * 4);
+    if (tick > this.leverTick) { this.leverTick = tick; this.vibrate(15); } // 过刻度轻震
   }
   private onTouchEnd(e: EventTouch) {
-    if (this.charging && e.getID() === this.chargeTouchId) { this.charging = false; this.fire(); }
+    if (this.charging && e.getID() === this.chargeTouchId) {
+      this.charging = false; this.leverSnapAt = Date.now(); this.leverSnapFrom = this.power; // 拉杆回弹动画
+      if (this.power < 0.05) { this.power = 0; this.msg = '拉杆往下拉，松手发射'; } else this.fire();
+    }
     if (e.getID() === this.pressedId) this.pressedBtn = '';
   }
   private onTouchCancel(e: EventTouch) {
@@ -483,36 +503,31 @@ export class MarbleGame extends Component {
     g.moveTo(X(x1), Y(y1)); g.lineTo(X(x2), Y(y2)); g.stroke();
   }
   // 小猪珠：耳朵 → 头 → 腮红 → 鼻吻 → 眼睛，全部随落口缩放/淡出
-  private drawPig(x: number, y: number, sc: number, alpha: number) {
-    const g = this.g;
+  private drawPig(x: number, y: number, sc: number, alpha: number, rot = 0) {
+    const g = this.g, cs = Math.cos(rot), sn = Math.sin(rot);
+    const P = (dx: number, dy: number): [number, number] => [x + (dx * cs - dy * sn) * sc, y + (dx * sn + dy * cs) * sc];
+    const circ = (dx: number, dy: number, r: number, fill: Color, stroke?: Color, lw = 1) => { const [px, py] = P(dx, dy); this.circle(px, py, r * sc, fill, stroke, lw); };
     g.fillColor = C('#f48fb1', alpha);
-    for (const s of [-1, 1]) {
-      g.moveTo(X(x + s * 2.5 * sc), Y(y - 7.5 * sc));
-      g.lineTo(X(x + s * 8.5 * sc), Y(y - 12 * sc));
-      g.lineTo(X(x + s * 8 * sc), Y(y - 3.5 * sc));
-      g.close();
-      g.fill();
+    for (const sd of [-1, 1]) {
+      const a = P(sd * 2.5, -7.5), b = P(sd * 8.5, -12), c = P(sd * 8, -3.5);
+      g.moveTo(X(a[0]), Y(a[1])); g.lineTo(X(b[0]), Y(b[1])); g.lineTo(X(c[0]), Y(c[1])); g.close(); g.fill();
     }
-    this.circle(x, y, 10 * sc, C('#f9b8d0', alpha), C('#e78fb8', alpha), 1.5);
-    this.circle(x - 6.5 * sc, y + 3.5 * sc, 2 * sc, C('#f27ba9', Math.round(alpha * 0.55)));
-    this.circle(x + 6.5 * sc, y + 3.5 * sc, 2 * sc, C('#f27ba9', Math.round(alpha * 0.55)));
-    this.rr(x - 3 * sc, y + 0.8 * sc, 6 * sc, 4.6 * sc, 2.3 * sc, C('#f48fb1', alpha));
-    this.circle(x - 1.6 * sc, y + 3.1 * sc, 0.8 * sc, C('#d16b9a', alpha));
-    this.circle(x + 1.6 * sc, y + 3.1 * sc, 0.8 * sc, C('#d16b9a', alpha));
-    this.circle(x - 4.2 * sc, y - 2 * sc, 1.4 * sc, C('#4a2b3a', alpha));
-    this.circle(x + 4.2 * sc, y - 2 * sc, 1.4 * sc, C('#4a2b3a', alpha));
-    this.circle(x - 3.7 * sc, y - 2.6 * sc, 0.5 * sc, C('#ffffff', alpha));
-    this.circle(x + 4.7 * sc, y - 2.6 * sc, 0.5 * sc, C('#ffffff', alpha));
+    circ(0, 0, 10, C('#f9b8d0', alpha), C('#e78fb8', alpha), 1.5);
+    circ(-6.5, 3.5, 2, C('#f27ba9', Math.round(alpha * 0.55)));
+    circ(6.5, 3.5, 2, C('#f27ba9', Math.round(alpha * 0.55)));
+    circ(0, 3.1, 3.1, C('#f48fb1', alpha)); // 鼻吻（圆形随旋转）
+    circ(-1.6, 3.1, 0.8, C('#d16b9a', alpha));
+    circ(1.6, 3.1, 0.8, C('#d16b9a', alpha));
+    circ(-4.2, -2, 1.4, C('#4a2b3a', alpha));
+    circ(4.2, -2, 1.4, C('#4a2b3a', alpha));
+    circ(-3.7, -2.6, 0.5, C('#ffffff', alpha));
+    circ(4.7, -2.6, 0.5, C('#ffffff', alpha));
+    circ(-5, -6, 2.2, C('#ffffff', Math.round(alpha * 0.5))); // 钢珠高光（不随脸转偏太多，保留光泽）
   }
 
   update(dt: number) {
     this.acc += Math.min(0.05, dt);
     while (this.acc >= 1 / 60) { this.stepBall(); this.acc -= 1 / 60; }
-    if (this.charging) {
-      this.power += this.powerDir * 0.016;
-      if (this.power >= 1) { this.power = 1; this.powerDir = -1; }
-      if (this.power <= 0) { this.power = 0; this.powerDir = 1; }
-    }
     this.draw();
   }
 
@@ -564,9 +579,14 @@ export class MarbleGame extends Component {
     });
     this.text(this.phase === 'add' && revealed ? '本局 ' + this.mult!.value + 'x，金色加投、减投1可退，再发射' : this.msg, 220, 115 - pad, 14, C('#a05a7a'), false);
 
-    // 钉板
-    this.rr(28, 124, 392, 504, 24, C('#b3547e', 55)); // 面板投影
-    this.rr(24, 128, 392, 504, 24, C('#ffffff', 205), C('#f5aec9'), 2.5);
+    // 机台：外框（深粉木框）+ 凹陷盘面 + 内阴影
+    this.rr(16, 116, 412, 522, 28, C('#7a2b4d', 90)); // 机身投影
+    this.rr(12, 120, 412, 522, 28, C('#a03a63'), C('#ffd9e5', 160), 2); // 机身外框
+    this.rr(18, 126, 400, 510, 24, C('#c24e7d')); // 框内衬
+    this.rr(24, 132, 388, 498, 20, C('#fff6f0', 235), C('#8f2f57', 120), 2); // 凹陷盘面
+    this.rr(24, 132, 388, 10, 5, C('#8f2f57', 55)); // 盘面顶部内阴影
+    this.rr(24, 132, 10, 498, 5, C('#8f2f57', 40)); // 盘面左侧内阴影
+    this.rr(402, 132, 10, 498, 5, C('#ffffff', 70)); // 右侧受光边
     // 左侧挡板：糖果拐棍纹立柱（白底 + 粉斜纹 + 金色端帽），对齐物理墙位（球面贴墙 x=42）；右侧以太空轨道收边，不画墙
     for (const wx of [42]) {
       this.rr(wx - 4, 192, 8, 364, 4, C('#ffffff', 240), C('#f5aec9'), 1.5);
@@ -574,9 +594,12 @@ export class MarbleGame extends Component {
       this.circle(wx, 192, 4.5, C('#ffd23f'), C('#ffffff', 200), 1);
       this.circle(wx, 556, 4.5, C('#ffd23f'), C('#ffffff', 200), 1);
     }
-    this.pins.forEach((p, i) => {
-      this.circle(p.x, p.y, 5.5, C(PIN_COLORS[i % 4]), C('#ffffff', 217), 1);
-      this.circle(p.x - 1, p.y - 1, 1.5, C('#ffffff', 230));
+    this.pins.forEach((p, i) => { // 金属钉：投影+钉身+彩色钉头+高光
+      this.circle(p.x + 1.5, p.y + 2, 5.5, C('#8f2f57', 70));
+      this.circle(p.x, p.y, 5.5, C('#9aa5b5'), C('#5f6b7d'), 1);
+      this.circle(p.x, p.y, 4, C('#d7dee9'));
+      this.circle(p.x, p.y, 2.6, C(PIN_COLORS[i % 4]));
+      this.circle(p.x - 1.4, p.y - 1.6, 1.3, C('#ffffff', 240));
     });
 
     // 奖励口：奶油台面 + 统一深色口袋 + 糖果立柱
@@ -659,34 +682,10 @@ export class MarbleGame extends Component {
       g.lineTo(X(372 + Math.cos(a1) * 28), Y(176 + Math.sin(a1) * 28));
     }
     g.stroke();
-    // 顶部固定横轨+入口标记：标记随蓄力渐变左移（摩擦距离公式），蓄力时玩家可见入口位置
-    const railPower = this.charging ? this.power : this.ball ? this.ball.launchPower : 0.35;
-    const entryV = 2 + 7 * Math.pow(railPower, 0.70); const railEnd = Math.max(56, Math.min(340, 372 - (entryV * entryV - Math.pow(1.5 + 1.5 * railPower, 2)) / 0.40)); // 入口标记随蓄力渐变左移（摩擦距离公式）
-    this.rr(49, 158, 336, 9, 4.5, C('#ffffff'), C('#f0a0bf'), 2);
-    for (let x = 56; x < 372; x += 13) this.line(x, 166, x + 6, 159, C('#ff8fb3'), 2.5); // 拐棍糖斜纹与直道一致
-    this.circle(railEnd - 7, 162.5, 5, C('#ffd23f'), C('#ffffff'), 1.5); // 金色入口标记，标明预计入钉阵位置
-    // 出口指示：带杆实心箭头指向左（球出弯飞行方向）
-    g.fillColor = C('#e75480');
-    g.moveTo(X(340), Y(143)); g.lineTo(X(352), Y(136)); g.lineTo(X(350.5), Y(140.5)); g.lineTo(X(364), Y(140.5)); g.lineTo(X(364), Y(145.5)); g.lineTo(X(350.5), Y(145.5)); g.lineTo(X(352), Y(150)); g.close();
-    g.fill();
-    g.strokeColor = C('#ffffff', 210); g.lineWidth = 1.2 * S;
-    g.moveTo(X(340), Y(143)); g.lineTo(X(352), Y(136)); g.lineTo(X(350.5), Y(140.5)); g.lineTo(X(364), Y(140.5)); g.lineTo(X(364), Y(145.5)); g.lineTo(X(350.5), Y(145.5)); g.lineTo(X(352), Y(150)); g.close();
-    g.stroke();
-
-    // 蓄力条：糖果温度计（奶油白轨 + 粉色能量梯度 + 百分比徽章 + 提示胶囊）
-    if (this.charging) {
-      const col = this.power < 0.6 ? '#ffb3c1' : this.power < 0.85 ? '#ff6d93' : '#e4396f';
-      this.rr(34, 150, 20, 400, 10, C('#fff0f5'), C('#f5aec9'), 2);
-      for (const t of [0.25, 0.5, 0.75]) this.line(36, 156 + 394 * t, 52, 156 + 394 * t, C('#f5aec9', 120), 1);
-      this.rr(37, 550 - 394 * this.power, 14, 394 * this.power, 7, C(col), C('#ffffff', 190), 1.5);
-      this.circle(44, 550 - 394 * this.power, 8, C(col, 90)); // 顶端光晕
-      this.rr(108, 132, 44, 22, 11, C('#ffffff', 245), C('#f5aec9'), 2); // 百分比徽章右移避开入口标记区
-      this.text(Math.round(this.power * 100) + '%', 130, 143, 13, C('#c2185b'));
-      this.line(34, 550 - 394 * 0.3, 54, 550 - 394 * 0.3, C('#e4396f'), 2.5); // 30% 临界线：低于此线大概率滑回
-      this.rr(118, 629, 204, 19, 9, C('#ffffff', 235), C('#f5aec9'), 1.5);
-      this.text(this.power < 0.3 ? '力量不够，会滑回来' : this.power < 0.5 ? '入口靠右，落点偏右' : this.power < 0.7 ? '入口渐左，落点偏中间' : this.power < 0.95 ? '入口靠左，落点偏左' : '冲到最左，落点偏左', 220, 640, 12, C('#c2185b'), false);
-    }
-
+    // 顶部固定横轨：凹槽（深槽+受光下沿），无入口标记预告，落点靠手感
+    this.rr(49, 156, 336, 11, 5.5, C('#e8d5dd'), C('#c98aa8'), 1.5);
+    this.rr(52, 159, 330, 5, 2.5, C('#b98aa0', 160)); // 槽心阴影
+    this.line(52, 166, 382, 166, C('#ffffff', 200), 1.5); // 槽下沿受光
     // MAX蓄力拖尾：满力出弯时速度线残影，强化一刹那飞出来的感觉
     if (this.ball && this.ball.launchPower > 0.9 && (this.ball.mode === 'channel' || this.ball.mode === 'arc' || this.ball.mode === 'exit' || this.ball.mode === 'drop')) {
       for (let i = 1; i <= 3; i++) this.circle(this.ball.x - this.ball.vx * i * 1.6, this.ball.y - this.ball.vy * i * 1.6, 10 - i * 2, C('#ff6d93', 90 - i * 25));
@@ -700,11 +699,17 @@ export class MarbleGame extends Component {
         alpha = Math.round(255 * (1 - t));
         sc = 1 - 0.5 * t;
       }
-      this.drawPig(b.x, b.y, sc, alpha);
+      this.drawPig(b.x, b.y, sc, alpha, b.rot);
     } else {
       // 无球时发射口默认候珠（轻微呼吸浮动，表示已装填等候）
       this.drawPig(400, 600 + Math.sin(now / 500) * 1.5, 1, 255);
     }
+
+    // 玻璃反光：斜光带盖盘面（低透明，不挡钉子与珠子判读）
+    g.fillColor = C('#ffffff', 22);
+    g.moveTo(X(60), Y(132)); g.lineTo(X(150), Y(132)); g.lineTo(X(60), Y(420)); g.lineTo(X(24), Y(420)); g.lineTo(X(24), Y(300)); g.close(); g.fill();
+    g.fillColor = C('#ffffff', 14);
+    g.moveTo(X(170), Y(132)); g.lineTo(X(205), Y(132)); g.lineTo(X(90), Y(500)); g.lineTo(X(60), Y(500)); g.close(); g.fill();
 
     // 倍数弹窗：弹入回弹 → 竖向滚轮 → 揭晓金光+彩点礼花 → 淡出（奶油白糖果卡片）
     if (this.phase === 'add' && this.mult) {
@@ -782,29 +787,42 @@ export class MarbleGame extends Component {
     }
     // 按钮
     for (const b of BUTTONS) {
-      const disabled = (b.id === 'start' && this.phase !== 'bet') || (b.id === 'launch' && this.phase !== 'add' && this.ball?.mode !== 'wait')
+      const disabled = (b.id === 'start' && this.phase !== 'bet')
         || (b.id.startsWith('bet') && this.phase === 'fly') || (b.id === 'minus' && (this.phase === 'fly' || this.bet <= CONFIG.minBet));
       let fill = '#f06292'; // 糖果粉：投注类按钮默认色
       if (disabled) fill = '#9aa3ad';
-      else if (b.id === 'launch') fill = '#ff5a4e';
       else if (b.id === 'start') fill = '#f2a93b';
       else if (b.id === 'minus') fill = '#9b5de5'; // 减投：糖果紫
       else if (b.id === 'ad') fill = '#6bcb77';    // 广告补珠：糖果绿
       else if (b.id.startsWith('bet') && this.phase === 'add') fill = '#e4396f'; // 加投激活：深玫瑰
       const pressed = !disabled && this.pressedBtn === b.id; // 按压反馈：整体下沉 + 变暗
       const hot = !disabled && b.id.startsWith('bet') && this.phase === 'add'; // 加投激活态：金边呼吸
-      this.rr(b.x, b.y + pad + (pressed ? 2 : 0), b.w, b.h, 13, C(fill), hot ? C('#ffd23f', 170 + Math.round(60 * Math.sin(now / 160))) : C('#ffffff'), hot ? 3 : 2);
-      if (pressed) this.rr(b.x + 2, b.y + pad + 4, b.w - 4, b.h - 6, 11, C('#000000', 36));
-      if (b.id === 'launch' && this.charging) { // 蓄力：键面底部向上填充能量色 + 实时百分比
-        const pcol = this.power < 0.6 ? '#ffb3c1' : this.power < 0.85 ? '#ff6d93' : '#e4396f'; // 与蓄力条同色系
-        this.rr(b.x + 3, b.y + pad + 3, b.w - 6, (b.h - 6) * this.power, 10, C(pcol, 130));
-        this.text(Math.round(this.power * 100) + '%', b.x + b.w / 2, b.y + b.h / 2 + pad + (pressed ? 2 : 0), 18, C('#ffffff'));
-      } else {
+      this.rr(b.x, b.y + pad + 4, b.w, b.h, 13, C('#7a2b4d', 110)); // 立体键底座阴影
+      this.rr(b.x, b.y + pad + (pressed ? 3 : 0), b.w, b.h, 13, C(fill), hot ? C('#ffd23f', 170 + Math.round(60 * Math.sin(now / 160))) : C('#ffffff'), hot ? 3 : 2);
+      if (!pressed) this.rr(b.x + 4, b.y + pad + 3, b.w - 8, 12, 6, C('#ffffff', 70)); // 键面高光
+      if (pressed) this.rr(b.x + 2, b.y + pad + 5, b.w - 4, b.h - 6, 11, C('#000000', 36));
+      {
         const label = b.id.startsWith('bet') && this.phase === 'add' ? '加投' + b.label : b.label;
         this.text(label, b.x + b.w / 2, b.y + b.h / 2 + pad + (pressed ? 2 : 0), 16, disabled ? C('#e5e7eb') : C('#ffffff'));
       }
     }
 
+    { // 右侧弹簧拉杆：槽+弹簧+握把，拉距=蓄力；松手回弹
+      const pad2 = this.padV(), ready = this.phase === 'add' || this.ball?.mode === 'wait';
+      let pull = this.charging ? this.power : 0;
+      if (!this.charging && this.leverSnapAt) { const t = (now - this.leverSnapAt) / 180; pull = t >= 1 ? 0 : this.leverSnapFrom * (1 - t) * (1 - t); }
+      const lx = 394, top = 652 + pad2, knobY = top + 14 + pull * 78;
+      this.rr(364, 640 + pad2, 60, 118, 16, C('#7a2b4d', 90));
+      this.rr(362, 642 + pad2, 60, 118, 16, ready ? C('#a03a63') : C('#9aa3ad'), C('#ffd9e5', 170), 2);
+      this.rr(lx - 5, top, 10, 96, 5, C('#5c1f3a', 200)); // 拉杆槽
+      for (let i = 0; i < 7; i++) { const sy = top + 8 + i * 12; this.line(lx - 9, sy, lx + 9, sy + 6, C('#ffd9e5', ready ? 200 : 110), 2.5); } // 弹簧
+      for (const t of [0.3, 0.6, 1]) this.line(lx + 12, top + 14 + t * 78, lx + 20, top + 14 + t * 78, C('#ffd23f', 220), 2.5); // 刻度
+      this.line(lx, top + 6, lx, knobY, C('#e8edf5'), 5); // 拉杆杆身
+      this.circle(lx, knobY + 4, 17, C('#7a2b4d', 100));
+      this.circle(lx, knobY, 17, ready ? C('#ff5a4e') : C('#b6bec9'), C('#ffffff'), 2.5); // 握把
+      this.circle(lx - 5, knobY - 6, 5, C('#ffffff', 160));
+      this.text(this.charging ? Math.round(this.power * 100) + '%' : '拉杆', lx, 748 + pad2, 13, C('#ffffff'));
+    }
     if (this.showCardInfo) { // 卡片图鉴：8 张猪猪卡全集 4×2 收集册 + 进度（画在按钮之上，完整遮盖）
       const pad = this.padV();
       this.rr(0, -pad, 440, 1280 + 2 * pad, 0, C('#2b0f1e', 210));
