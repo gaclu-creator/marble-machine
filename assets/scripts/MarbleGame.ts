@@ -244,7 +244,7 @@ export class MarbleGame extends Component {
   private fire() {
     const waiting = this.ball && this.ball.mode === 'wait';
     if (!waiting && this.phase !== 'add') return;
-    const vy = -(23.3 + 6.9 * this.power); // 弹簧锤初速：全程统一重力0.65/帧²，临界蓄力约17%恰能越过弯道，低于则滑回（2026-12-29统一物理重校准）
+    const vy = -(13.98 + 4.14 * this.power); // 弹簧锤初速：统一重力0.234/帧²（0.65×0.6²时间缩放，全程慢约67%看得清），临界蓄力约17%，低于滑回
     if (waiting) { // 等候中的珠子原地再发射，不消耗新弹珠
       this.ball!.vy = vy; this.ball!.vx = 0; this.ball!.y = 600; this.ball!.mode = 'channel'; this.ball!.launchPower = this.power;
     } else {
@@ -299,11 +299,11 @@ export class MarbleGame extends Component {
     const dt = 1;
     if (ball.mode === 'wait') return; // 原地等候：不参与物理
     if (ball.mode === 'channel' || ball.mode === 'arc' || ball.mode === 'exit') {
-      // 连贯物理：直道→弯道→横轨同一速度积分，统一重力0.65/帧²全程作用（弯道按切向分量），与钉阵同一重力，
+      // 连贯物理：直道→弯道→横轨同一速度积分，统一重力0.234/帧²全程作用（弯道按切向分量），与钉阵同一重力，
       // 出弯速度由实际速度算，不再公式重置；6子步防高速跳变
-      for (let k = 0; k < 6; k++) {
+      for (let k = 0; k < 12; k++) {
         if (ball.mode === 'channel') {
-          ball.vy += 0.65 / 6; ball.y += ball.vy / 6; ball.spin = ball.vy / ball.r; ball.rot += ball.spin / 6;
+          ball.vy += 0.234 / 12; ball.y += ball.vy / 12; ball.spin = ball.vy / ball.r; ball.rot += ball.spin / 12;
           if (ball.y <= 176 && ball.vy < 0) { ball.mode = 'arc'; ball.angle = 0; ball.speed = Math.abs(ball.vy); }
           else if (ball.vy >= 0 && ball.y >= 600) { // 力度不足：滑回发射口原地等候（不消耗弹珠）
             ball.x = 400; ball.y = 600; ball.vx = 0; ball.vy = 0; ball.mode = 'wait';
@@ -311,31 +311,31 @@ export class MarbleGame extends Component {
             break;
           }
         } else if (ball.mode === 'arc') {
-          ball.speed -= (0.65 * Math.cos(ball.angle) + 0.03) / 6; // 切向重力+轨道摩擦
-          ball.angle -= (ball.speed / 28) / 6; ball.spin = -ball.speed / ball.r; ball.rot += ball.spin / 6; // speed可为负：力竭沿弧滑回，不瞬移
+          ball.speed -= (0.234 * Math.cos(ball.angle) + 0.0108) / 12; // 切向重力+轨道摩擦
+          ball.angle -= (ball.speed / 28) / 12; ball.spin = -ball.speed / ball.r; ball.rot += ball.spin / 12; // speed可为负：力竭沿弧滑回，不瞬移
           if (ball.angle >= 0 && ball.speed < 0) { ball.mode = 'channel'; ball.x = 400; ball.y = 176; ball.vy = -ball.speed; continue; }
           if (ball.angle <= -Math.PI / 2) { ball.x = 372; ball.y = 148; ball.mode = 'exit'; ball.vx = -ball.speed; ball.vy = 0; }
           else { ball.x = 372 + Math.cos(ball.angle) * 28; ball.y = 176 + Math.sin(ball.angle) * 28; }
         } else { // exit：顶部横轨，滚动摩擦+速度平方阻力，速度耗尽落入钉阵
           const sp = Math.abs(ball.vx);
-          ball.vx += (0.16 + 0.0055 * sp * sp) / 6; ball.x += ball.vx / 6;
-          ball.spin = ball.vx / ball.r; ball.rot += ball.spin / 6;
-          if (ball.vx >= -(1.9 + 1.6 * ball.launchPower)) { ball.mode = 'drop'; break; }
+          ball.vx += (0.0576 + 0.0055 * sp * sp) / 12; ball.x += ball.vx / 12;
+          ball.spin = ball.vx / ball.r; ball.rot += ball.spin / 12;
+          if (ball.vx >= -(1.14 + 0.96 * ball.launchPower)) { ball.mode = 'drop'; break; }
         }
       }
       return;
     }
     if (ball.mode === 'slot') { this.stepSlot(ball); return; }
     // 严格物理：重力积分→接触投影→冲量反弹/摩擦，无脚本轨迹与人为推力
-    for (let k = 0; k < 6; k++) {
+    for (let k = 0; k < 12; k++) {
       const sp0 = Math.hypot(ball.vx, ball.vy);
-      ball.vy += 0.65 / 6; const drag = 1 - 0.0003 * sp0; ball.vx *= drag; ball.vy *= drag; // 统一重力0.65/帧² + 二次空气阻力，无人为速度上限（最大子步位移约2.7px，远小于碰撞半径15.5防穿钉）
-      ball.x += ball.vx / 6; ball.y += ball.vy / 6; ball.rot += ball.spin / 6; ball.spin *= 0.999;
+      ball.vy += 0.234 / 12; const drag = 1 - 0.00025 * sp0; ball.vx *= drag; ball.vy *= drag; // 统一重力0.234/帧² + 二次空气阻力，无人为速度上限，12子步接触判定更细
+      ball.x += ball.vx / 12; ball.y += ball.vy / 12; ball.rot += ball.spin / 12; ball.spin *= 0.9995;
       for (let iter = 0; iter < 3; iter++) {
         // 墙恢复系数0.4，低速连续衰减（e随入射速度趋0），无阈值跳变
-        if (ball.x < 52) { ball.x = 52; if (ball.vx < 0) ball.vx = -ball.vx * 0.4 * Math.min(1, Math.abs(ball.vx) / 1.2); }
-        if (ball.x > 380 && ball.y > 180) { ball.x = 380; if (ball.vx > 0) ball.vx = -ball.vx * 0.4 * Math.min(1, Math.abs(ball.vx) / 1.2); }
-        if (ball.y < 158) { ball.y = 158; if (ball.vy < 0) ball.vy = -ball.vy * 0.4 * Math.min(1, Math.abs(ball.vy) / 1.2); }
+        if (ball.x < 52) { ball.x = 52; if (ball.vx < 0) ball.vx = -ball.vx * 0.4 * Math.min(1, Math.abs(ball.vx) / 0.72); }
+        if (ball.x > 380 && ball.y > 180) { ball.x = 380; if (ball.vx > 0) ball.vx = -ball.vx * 0.4 * Math.min(1, Math.abs(ball.vx) / 0.72); }
+        if (ball.y < 158) { ball.y = 158; if (ball.vy < 0) ball.vy = -ball.vy * 0.4 * Math.min(1, Math.abs(ball.vy) / 0.72); }
         for (const p of this.pins) {
           const dx = ball.x - p.x, dy = ball.y - p.y, d = Math.hypot(dx, dy);
           if (d >= 15.5 || d === 0) continue;
@@ -343,18 +343,18 @@ export class MarbleGame extends Component {
           ball.x = p.x + nx * 15.5; ball.y = p.y + ny * 15.5; // 接触投影推出
           const dot = ball.vx * nx + ball.vy * ny;
           if (dot < 0) {
-            // 恢复系数0.5，低速连续衰减无跳变；库仑摩擦：切向冲量不超过mu×法向冲量，
+            // 恢复系数0.75（钢珠撞固定钉，板面吸能后等效值），低速连续衰减无跳变；库仑摩擦mu=0.18（钢对钢量级）：切向冲量不超过mu×法向冲量，
             // 滑移含自转，摩擦力矩按实心球转动惯量改变自转
-            const e = 0.5 * Math.min(1, Math.abs(dot) / 1.2);
+            const e = 0.75 * Math.min(1, Math.abs(dot) / 0.72);
             const jn = -(1 + e) * dot;
             ball.vx += jn * nx; ball.vy += jn * ny;
             const tx = -ny, ty = nx;
             const slip = (ball.vx * tx + ball.vy * ty) - ball.spin * ball.r;
             let jt = -(2 / 7) * slip;
-            jt = Math.max(-0.35 * jn, Math.min(0.35 * jn, jt));
+            jt = Math.max(-0.18 * jn, Math.min(0.18 * jn, jt));
             ball.vx += jt * tx; ball.vy += jt * ty;
             ball.spin -= jt * 2.5 / ball.r;
-            if (iter === 0 && k === 0 && dot < -1.2) this.sfxPin(-dot);
+            if (iter === 0 && k === 0 && dot < -0.72) this.sfxPin(-dot);
           }
         }
       }
