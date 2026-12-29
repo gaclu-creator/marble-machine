@@ -833,7 +833,7 @@ export class MarbleGame extends Component {
       this.rr(40, 268, 360, 302, 18, C('#fff8f0', 252), C('#f5aec9'), 3);
       this.text('猪猪卡片图鉴', 220, 546, 20, C('#c2185b'));
       const got = this.cardInv.filter(c => c > 0).length;
-      this.text('已收集 ' + got + ' / ' + CARD_DEFS.length, 220, 512, 15, C('#ffffff'), true);
+      this.text('已收集 ' + got + ' / ' + CARD_DEFS.length, 220, 512, 15, C('#7a1745'), true);
       for (let i = 0; i < CARD_DEFS.length; i++) {
         const d = CARD_DEFS[i], col = i % 4, row = Math.floor(i / 4);
         const bx = 88 + col * 82, by = 452 - row * 92;
