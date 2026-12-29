@@ -669,19 +669,15 @@ export class MarbleGame extends Component {
       }
     }
 
-    // 外圈发射轨道：底带连直道与弯轨一体（全程等宽），轨线连续，风格上下一致
-    g.fillColor = C('#ffd9e5'); // 发射轨道粉槽
-    g.moveTo(X(390), Y(618));
-    g.lineTo(X(390), Y(176));
-    for (let a = 0; a >= -Math.PI / 2; a -= Math.PI / 72) g.lineTo(X(372 + Math.cos(a) * 18), Y(176 + Math.sin(a) * 18));
-    for (let bx = 372; bx >= 150; bx -= 12) g.lineTo(X(bx), Y(158 + (372 - bx) * (372 - bx) / 1000)); // 弯曲下降导轨下缘
-    g.lineTo(X(150), Y(138 + 222 * 222 / 1000));
-    for (let bx = 150; bx <= 372; bx += 12) g.lineTo(X(bx), Y(138 + (372 - bx) * (372 - bx) / 1000)); // 导轨上缘
-    for (let a = -Math.PI / 2; a <= 0; a += Math.PI / 72) g.lineTo(X(372 + Math.cos(a) * 38), Y(176 + Math.sin(a) * 38));
-    g.lineTo(X(410), Y(618));
-    g.close(); g.fill();
-    g.strokeColor = C('#ff8fab'); g.lineWidth = 2.5 * S; g.stroke(); // 外缘描边：轨道轮廓更清晰
-    this.line(394, 612, 394, 192, C('#ffffff', 140), 2); // 内侧柔光轨线，与机身白边呼应
+    // 发射轨道：真机式弯曲金属槽，右侧上行、顶部弯曲向左下方，出口直接开口
+    const railPath = () => {
+      g.moveTo(X(400), Y(618));
+      g.lineTo(X(400), Y(176));
+      for (let a = 0; a >= -Math.PI / 2; a -= Math.PI / 72) g.lineTo(X(372 + Math.cos(a) * 28), Y(176 + Math.sin(a) * 28));
+      for (let bx = 372; bx >= 320; bx -= 6) g.lineTo(X(bx), Y(148 + (372 - bx) * (372 - bx) / 1000)); // 出口只到顶部弯段，不明示指向
+    };
+    const railLayers: [string, number][] = [['#5c6675', 27], ['#aeb9c6', 23], ['#e8edf3', 17], ['#c3ccd8', 9]];
+    for (const [col, w] of railLayers) { railPath(); g.strokeColor = C(col); g.lineWidth = w * S; g.stroke(); }
     // 炫酷流光：光点沿直道上行、绕弯、再向左横扫顶部（代替横轨，物理不变）
     const flowCols = ['#ff6d93', '#ffd166', '#7bdff2', '#ffffff'];
     const flowT = (now / 6) % 900; // 全程约900px循环
