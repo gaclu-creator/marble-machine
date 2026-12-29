@@ -152,7 +152,7 @@ export class MarbleGame extends Component {
       // 球贴墙能严格物理地滑过，不形成墙-钉楔形口袋（旧版左上钉距墙仅13会卡死）
       let px = 68 + i * 40 + (r % 2 ? 16 : 0) + (rnd() - 0.5) * 6;
       if (i === 0) px = Math.max(px, 70);
-      if (r === 0 && i === 2) continue; // 第一行不放这颗钉：与轨末、与i=3钉的间距约束无解
+      if (r === 0) { if (i === 7) continue; px = 72 + i * 48 + (rnd() - 0.5) * 4; } // 第一行7颗等距排匀（原8颗第三颗与轨末间距无解，删后重排不留空缺）
       if (i === 7) px = Math.min(px, 362);
       const py = 202 + r * 48;
       this.pins.push({ x: px, y: py, guide: r < 2 }); // 上两行导向钉：带12°倾角，打散抛射落点通道
