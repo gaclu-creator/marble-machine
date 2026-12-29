@@ -316,13 +316,20 @@ export class MarbleGame extends Component {
           ball.speed -= (0.234 * Math.cos(ball.angle) + 0.0108) / 12; // 切向重力+轨道摩擦
           ball.angle -= (ball.speed / 28) / 12; ball.spin = -ball.speed / ball.r; ball.rot += ball.spin / 12; // speed可为负：力竭沿弧滑回，不瞬移
           if (ball.angle >= 0 && ball.speed < 0) { ball.mode = 'channel'; ball.x = 400; ball.y = 176; ball.vy = -ball.speed; continue; }
-          if (ball.angle <= -Math.PI / 2) { ball.x = 372; ball.y = 148; ball.mode = 'exit'; ball.vx = -ball.speed; ball.vy = 0; }
+          if (ball.angle <= -Math.PI / 2) { ball.x = 372; ball.y = 148; ball.mode = 'exit'; } // 进入弯曲下降导轨，切向速度连续
           else { ball.x = 372 + Math.cos(ball.angle) * 28; ball.y = 176 + Math.sin(ball.angle) * 28; }
-        } else { // exit：顶部横轨延伸到x=250固定开口抛射（真机台结构），到轨末带剩余速度飞入钉阵；速度先耗尽则原地落下
-          const sp = Math.abs(ball.vx);
-          ball.vx += (0.1152 + 0.0055 * sp * sp) / 12; ball.x += ball.vx / 12;
-          ball.spin = ball.vx / ball.r; ball.rot += ball.spin / 12;
-          if (ball.x <= 250 || ball.vx >= -(1.14 + 0.96 * ball.launchPower)) { ball.mode = 'drop'; break; }
+        } else { // exit：弯曲下降导轨（真机台结构），轨道面抛物线下弯 y=148+(372-x)²/1000，球沿切线运动；
+          // 速度耗尽处以切向速度朝左下方抛射入钉阵，出口位置与抛射角随力度连续变化
+          const slope = (372 - ball.x) / 500;
+          const cosA = 1 / Math.hypot(1, slope), sinA = slope * cosA;
+          ball.speed -= (0.1152 + 0.0055 * ball.speed * ball.speed - 0.234 * sinA) / 12; // 轨摩擦+阻力-切向重力
+          ball.x -= ball.speed * cosA / 12;
+          ball.y = 148 + (372 - ball.x) * (372 - ball.x) / 1000;
+          ball.spin = -ball.speed / ball.r; ball.rot += ball.spin / 12;
+          if (ball.speed <= 1.14 + 0.96 * ball.launchPower || ball.x <= 150) {
+            ball.vx = -ball.speed * cosA; ball.vy = ball.speed * sinA; // 切向抛射
+            ball.mode = 'drop'; break;
+          }
         }
       }
       return;
@@ -667,7 +674,9 @@ export class MarbleGame extends Component {
     g.moveTo(X(390), Y(618));
     g.lineTo(X(390), Y(176));
     for (let a = 0; a >= -Math.PI / 2; a -= Math.PI / 72) g.lineTo(X(372 + Math.cos(a) * 18), Y(176 + Math.sin(a) * 18));
-    g.lineTo(X(240), Y(158)); g.lineTo(X(240), Y(138)); g.lineTo(X(372), Y(138)); // 顶部横轨延伸到x=240轨末开口，珠子由此抛射入钉阵
+    for (let bx = 372; bx >= 150; bx -= 12) g.lineTo(X(bx), Y(158 + (372 - bx) * (372 - bx) / 1000)); // 弯曲下降导轨下缘
+    g.lineTo(X(150), Y(138 + 222 * 222 / 1000));
+    for (let bx = 150; bx <= 372; bx += 12) g.lineTo(X(bx), Y(138 + (372 - bx) * (372 - bx) / 1000)); // 导轨上缘
     for (let a = -Math.PI / 2; a <= 0; a += Math.PI / 72) g.lineTo(X(372 + Math.cos(a) * 38), Y(176 + Math.sin(a) * 38));
     g.lineTo(X(410), Y(618));
     g.close(); g.fill();
@@ -680,8 +689,8 @@ export class MarbleGame extends Component {
       const d = (flowT + i * 64) % 900;
       let fx = 400, fy = 612 - d;
       if (d > 436 && d <= 480) { const a = -((d - 436) / 44) * Math.PI / 2; fx = 372 + Math.cos(a) * 28; fy = 176 + Math.sin(a) * 28; }
-      else if (d > 480) { fx = 372 - (d - 480); fy = 148; }
-      if (fx < 250) continue; // 流光到轨末开口为止
+      else if (d > 480) { fx = 372 - (d - 480); fy = 148 + (372 - fx) * (372 - fx) / 1000; } // 流光沿弯轨下行
+      if (fx < 160) continue; // 流光到导轨末端为止
       const col = flowCols[i % 4];
       this.circle(fx, fy, 5.5, C(col, 55)); // 光晕
       this.circle(fx, fy, 2.6, C(col, 220)); // 光点芯
