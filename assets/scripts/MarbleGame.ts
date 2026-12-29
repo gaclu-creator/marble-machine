@@ -674,9 +674,9 @@ export class MarbleGame extends Component {
       g.moveTo(X(400), Y(618));
       g.lineTo(X(400), Y(176));
       for (let a = 0; a >= -Math.PI / 2; a -= Math.PI / 72) g.lineTo(X(372 + Math.cos(a) * 28), Y(176 + Math.sin(a) * 28));
-      for (let bx = 372; bx >= 340; bx -= 6) g.lineTo(X(bx), Y(148 + (372 - bx) * (372 - bx) / 1000)); // 出口只到顶部弯段，不明示指向
+      for (let bx = 372; bx >= 345; bx -= 6) g.lineTo(X(bx), Y(148 + (372 - bx) * (372 - bx) / 1000)); // 出口只到顶部弯段，不明示指向
     };
-    const railLayers: [string, number][] = [['#5c6675', 24], ['#aeb9c6', 20], ['#e8edf3', 14], ['#c3ccd8', 7]];
+    const railLayers: [string, number][] = [['#5c6675', 22], ['#aeb9c6', 18], ['#e8edf3', 12], ['#c3ccd8', 6]];
     for (const [col, w] of railLayers) { railPath(); g.strokeColor = C(col); g.lineWidth = w * S; g.stroke(); }
     // 炫酷流光：光点沿直道上行、绕弯、再向左横扫顶部（代替横轨，物理不变）
     const flowCols = ['#ff6d93', '#ffd166', '#7bdff2', '#ffffff'];
