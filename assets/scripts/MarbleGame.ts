@@ -846,14 +846,14 @@ export class MarbleGame extends Component {
 
     // 预计奖励徽章：机台面板顶部空白带，徽章底色+描边与普通提示行明确区分，随投入实时更新
     if (this.phase === 'bet' && !this.showCardInfo) {
-      this.rr(103, 132, 240, 24, 12, C('#b3547e', 70));
-      this.rr(100, 134, 240, 24, 12, C('#ffd9e5', 245), C('#e75480'), 2);
+      this.rr(123, 132, 200, 24, 12, C('#b3547e', 70));
+      this.rr(120, 134, 200, 24, 12, C('#ffd9e5', 245), C('#e75480'), 2);
       this.text('预计奖励：' + this.bet * 2 + ' ~ ' + this.bet * 10 + ' 颗', 220, 146, 15, C('#7a1745'), true);
     } else if ((this.phase === 'add' || (this.phase === 'fly' && this.ball?.mode === 'wait')) && this.mult && now - this.multAt >= 1200 && !this.showCardInfo) {
       const win = this.bet * this.mult.value;
       const cards = Math.floor(win / CONFIG.cardPerCard); // 与结算一致：按奖励总数算卡
-      this.rr(103, 132, 240, 24, 12, C('#b3547e', 70));
-      this.rr(100, 134, 240, 24, 12, C('#ffd9e5', 245), C('#e75480'), 2);
+      this.rr(123, 132, 200, 24, 12, C('#b3547e', 70));
+      this.rr(120, 134, 200, 24, 12, C('#ffd9e5', 245), C('#e75480'), 2);
       this.text('预计奖励：' + win + ' 颗' + (cards > 0 ? ' · 卡片 ' + cards + ' 张' : ''), 220, 146, 15, C('#7a1745'), true);
     }
 
