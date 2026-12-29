@@ -78,7 +78,7 @@ export class MarbleGame extends Component {
   private result: { win: boolean; text: string; sub: string } | null = null;
   private resultUntil = 0;
   private acc = 0;
-  private pins: { x: number; y: number }[] = [];
+  private pins: { x: number; y: number; guide?: boolean }[] = [];
   private bgLoaded = false;
   private flashSlot = -1;   // 钢珠落入的奖励口
   private flashAt = 0;      // 落口时刻
@@ -154,7 +154,7 @@ export class MarbleGame extends Component {
       if (i === 0) px = Math.max(px, 70);
       if (i === 7) px = Math.min(px, 362);
       const py = 202 + r * 48;
-      this.pins.push({ x: px, y: py });
+      this.pins.push({ x: px, y: py, guide: r < 2 }); // 上两行导向钉：带12°倾角，打散抛射落点通道
     }
     for (let i = 0; i < 9; i++) this.pins.push({ x: 68 + i * 37, y: 490 }); // 倒数第二行9列：边缘钉68/364距墙钳位16.0，碰撞半径15.5，余量仅0.5——贴墙球物理上不碰撞照样滑过，靠布局压低贴墙直达概率；调钉位/碰撞半径/墙钳前先重跑此点定向验证
     for (let i = 0; i < 8; i++) this.pins.push({ x: 76 + i * 40, y: 538 }); // 底行8列与上一行错开，不成竖列
@@ -244,12 +244,14 @@ export class MarbleGame extends Component {
   private fire() {
     const waiting = this.ball && this.ball.mode === 'wait';
     if (!waiting && this.phase !== 'add') return;
-    const vy = -(13.98 + 4.14 * this.power); // 弹簧锤初速：统一重力0.234/帧²（0.65×0.6²时间缩放，全程慢约67%看得清），临界蓄力约15%，低于滑回
+    // 实际蓄力 = 玩家蓄力 + ±6%连续抖动（模拟弹簧每次释放的微小差异，任意取值非固定档位）
+    const effPower = Math.max(0, Math.min(1, this.power + (Math.random() * 2 - 1) * 0.06));
+    const vy = -(15 + 3 * effPower); // 弹簧锤初速：预紧加大（A25B5时间缩放后），最轻力出弯也带速度往左走，不贴右墙；统一重力0.234/帧²
     if (waiting) { // 等候中的珠子原地再发射，不消耗新弹珠
-      this.ball!.vy = vy; this.ball!.vx = 0; this.ball!.y = 600; this.ball!.mode = 'channel'; this.ball!.launchPower = this.power;
+      this.ball!.vy = vy; this.ball!.vx = 0; this.ball!.y = 600; this.ball!.mode = 'channel'; this.ball!.launchPower = effPower;
     } else {
       this.phase = 'fly';
-      this.ball = { x: 400, y: 600, vx: 0, vy, r: 10, mode: 'channel', angle: 0, speed: 0, slotIdx: 0, slotT: 0, launchPower: this.power, rot: 0, spin: 0 };
+      this.ball = { x: 400, y: 600, vx: 0, vy, r: 10, mode: 'channel', angle: 0, speed: 0, slotIdx: 0, slotT: 0, launchPower: effPower, rot: 0, spin: 0 };
     }
     this.power = 0;
     this.sfxLaunch();
@@ -316,11 +318,11 @@ export class MarbleGame extends Component {
           if (ball.angle >= 0 && ball.speed < 0) { ball.mode = 'channel'; ball.x = 400; ball.y = 176; ball.vy = -ball.speed; continue; }
           if (ball.angle <= -Math.PI / 2) { ball.x = 372; ball.y = 148; ball.mode = 'exit'; ball.vx = -ball.speed; ball.vy = 0; }
           else { ball.x = 372 + Math.cos(ball.angle) * 28; ball.y = 176 + Math.sin(ball.angle) * 28; }
-        } else { // exit：顶部横轨，滚动摩擦+速度平方阻力，速度耗尽落入钉阵
+        } else { // exit：顶部横轨延伸到x=250固定开口抛射（真机台结构），到轨末带剩余速度飞入钉阵；速度先耗尽则原地落下
           const sp = Math.abs(ball.vx);
-          ball.vx += (0.0576 + 0.0055 * sp * sp) / 12; ball.x += ball.vx / 12;
+          ball.vx += (0.1152 + 0.0055 * sp * sp) / 12; ball.x += ball.vx / 12;
           ball.spin = ball.vx / ball.r; ball.rot += ball.spin / 12;
-          if (ball.vx >= -(1.14 + 0.96 * ball.launchPower)) { ball.mode = 'drop'; break; }
+          if (ball.x <= 250 || ball.vx >= -(1.14 + 0.96 * ball.launchPower)) { ball.mode = 'drop'; break; }
         }
       }
       return;
@@ -339,8 +341,11 @@ export class MarbleGame extends Component {
         for (const p of this.pins) {
           const dx = ball.x - p.x, dy = ball.y - p.y, d = Math.hypot(dx, dy);
           if (d >= 15.5 || d === 0) continue;
-          const nx = dx / d, ny = dy / d;
+          let nx = dx / d, ny = dy / d;
           ball.x = p.x + nx * 15.5; ball.y = p.y + ny * 15.5; // 接触投影推出
+          if (p.guide) { // 导向钉倾角12°：接触法线偏转，反弹方向被导向，打散抛射通道
+            const ca = 0.9781, sa = -0.2079, tx2 = nx * ca - ny * sa; ny = nx * sa + ny * ca; nx = tx2;
+          }
           const dot = ball.vx * nx + ball.vy * ny;
           if (dot < 0) {
             // 恢复系数0.75（钢珠撞固定钉，板面吸能后等效值），低速连续衰减无跳变；库仑摩擦mu=0.18（钢对钢量级）：切向冲量不超过mu×法向冲量，
@@ -607,6 +612,7 @@ export class MarbleGame extends Component {
       this.circle(p.x - 0.8, p.y - 1, 3.6, C(light)); // 亮面
       this.circle(p.x - 2, p.y - 2.6, 1.5, C('#ffffff')); // 大高光
       this.circle(p.x + 2.6, p.y + 2.2, 1.1, C('#ff5d8f', 170)); // 腮红点
+      if (p.guide) this.line(p.x - 4, p.y + 5, p.x + 5, p.y - 4, C('#a4133c', 200), 2); // 导向钉倾斜杆，与12°倾角一致
     });
 
     // 奖励口：奶油台面 + 统一深色口袋 + 糖果立柱
@@ -661,7 +667,7 @@ export class MarbleGame extends Component {
     g.moveTo(X(390), Y(618));
     g.lineTo(X(390), Y(176));
     for (let a = 0; a >= -Math.PI / 2; a -= Math.PI / 72) g.lineTo(X(372 + Math.cos(a) * 18), Y(176 + Math.sin(a) * 18));
-    g.lineTo(X(372), Y(138)); // 弯轨末端平头封口
+    g.lineTo(X(240), Y(158)); g.lineTo(X(240), Y(138)); g.lineTo(X(372), Y(138)); // 顶部横轨延伸到x=240轨末开口，珠子由此抛射入钉阵
     for (let a = -Math.PI / 2; a <= 0; a += Math.PI / 72) g.lineTo(X(372 + Math.cos(a) * 38), Y(176 + Math.sin(a) * 38));
     g.lineTo(X(410), Y(618));
     g.close(); g.fill();
@@ -675,7 +681,7 @@ export class MarbleGame extends Component {
       let fx = 400, fy = 612 - d;
       if (d > 436 && d <= 480) { const a = -((d - 436) / 44) * Math.PI / 2; fx = 372 + Math.cos(a) * 28; fy = 176 + Math.sin(a) * 28; }
       else if (d > 480) { fx = 372 - (d - 480); fy = 148; }
-      if (fx < 56) continue;
+      if (fx < 250) continue; // 流光到轨末开口为止
       const col = flowCols[i % 4];
       this.circle(fx, fy, 5.5, C(col, 55)); // 光晕
       this.circle(fx, fy, 2.6, C(col, 220)); // 光点芯
