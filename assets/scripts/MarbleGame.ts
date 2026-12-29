@@ -338,7 +338,7 @@ export class MarbleGame extends Component {
     // 严格物理：重力积分→接触投影→冲量反弹/摩擦，无脚本轨迹与人为推力
     for (let k = 0; k < 12; k++) {
       const sp0 = Math.hypot(ball.vx, ball.vy);
-      ball.vy += 0.234 / 12; const drag = 1 - 0.00025 * sp0; ball.vx *= drag; ball.vy *= drag; // 统一重力0.234/帧² + 二次空气阻力，无人为速度上限，12子步接触判定更细
+      ball.vy += 0.234 / 12; const drag = (1 - 0.00025 * sp0) * (sp0 < 0.3 ? 0.995 : 1); // 低速收敛加速，尾段不磨蹭 ball.vx *= drag; ball.vy *= drag; // 统一重力0.234/帧² + 二次空气阻力，无人为速度上限，12子步接触判定更细
       ball.x += ball.vx / 12; ball.y += ball.vy / 12; ball.rot += ball.spin / 12; ball.spin *= 0.9995;
       for (let iter = 0; iter < 3; iter++) {
         // 墙恢复系数0.4，低速连续衰减（e随入射速度趋0），无阈值跳变
