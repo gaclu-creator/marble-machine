@@ -670,14 +670,25 @@ export class MarbleGame extends Component {
     }
 
     // 发射轨道：真机式弯曲金属槽，右侧上行、顶部弯曲向左下方，出口直接开口
-    const railPath = () => {
-      g.moveTo(X(400), Y(618));
-      g.lineTo(X(400), Y(176));
-      for (let a = 0; a >= -Math.PI / 2; a -= Math.PI / 72) g.lineTo(X(372 + Math.cos(a) * 28), Y(176 + Math.sin(a) * 28));
-      for (let bx = 372; bx >= 360; bx -= 6) g.lineTo(X(bx), Y(148 + (372 - bx) * (372 - bx) / 1000)); // 出口只到顶部弯段，不明示指向
+    // 等宽带状轨道：中心线两侧等距偏移填充，全程同宽，弯段不鼓包
+    const railPts: [number, number][] = [[400, 618], [400, 176]];
+    for (let a = 0; a >= -Math.PI / 2; a -= Math.PI / 72) railPts.push([372 + Math.cos(a) * 28, 176 + Math.sin(a) * 28]);
+    railPts.push([360, 148]);
+    const railBand = (half: number, col: string) => {
+      const left: [number, number][] = [], right: [number, number][] = [];
+      for (let i = 0; i < railPts.length; i++) {
+        const [x, y] = railPts[i];
+        const [px, py] = railPts[Math.max(0, i - 1)], [nx, ny] = railPts[Math.min(railPts.length - 1, i + 1)];
+        let dx = nx - px, dy = ny - py; const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
+        left.push([x - dy * half, y + dx * half]); right.push([x + dy * half, y - dx * half]);
+      }
+      g.fillColor = C(col);
+      g.moveTo(X(left[0][0]), Y(left[0][1]));
+      for (const [x, y] of left) g.lineTo(X(x), Y(y));
+      for (let i = right.length - 1; i >= 0; i--) g.lineTo(X(right[i][0]), Y(right[i][1]));
+      g.close(); g.fill();
     };
-    const railLayers: [string, number][] = [['#9aa6b5', 18], ['#d7dde6', 15], ['#f4f7fa', 10], ['#e3e9f0', 5]];
-    for (const [col, w] of railLayers) { railPath(); g.strokeColor = C(col); g.lineWidth = w * S; g.stroke(); }
+    railBand(9, '#9aa6b5'); railBand(7.5, '#d7dde6'); railBand(5, '#f4f7fa'); railBand(2.5, '#e3e9f0');
     // MAX蓄力拖尾：满力出弯时速度线残影，强化一刹那飞出来的感觉
     if (this.ball && this.ball.launchPower > 0.9 && (this.ball.mode === 'channel' || this.ball.mode === 'arc' || this.ball.mode === 'exit' || this.ball.mode === 'drop')) {
       for (let i = 1; i <= 3; i++) this.circle(this.ball.x - this.ball.vx * i * 1.6, this.ball.y - this.ball.vy * i * 1.6, 10 - i * 2, C('#ff6d93', 90 - i * 25));
