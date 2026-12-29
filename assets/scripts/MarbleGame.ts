@@ -674,23 +674,10 @@ export class MarbleGame extends Component {
       g.moveTo(X(400), Y(618));
       g.lineTo(X(400), Y(176));
       for (let a = 0; a >= -Math.PI / 2; a -= Math.PI / 72) g.lineTo(X(372 + Math.cos(a) * 28), Y(176 + Math.sin(a) * 28));
-      for (let bx = 372; bx >= 345; bx -= 6) g.lineTo(X(bx), Y(148 + (372 - bx) * (372 - bx) / 1000)); // 出口只到顶部弯段，不明示指向
+      for (let bx = 372; bx >= 360; bx -= 6) g.lineTo(X(bx), Y(148 + (372 - bx) * (372 - bx) / 1000)); // 出口只到顶部弯段，不明示指向
     };
-    const railLayers: [string, number][] = [['#5c6675', 22], ['#aeb9c6', 18], ['#e8edf3', 12], ['#c3ccd8', 6]];
+    const railLayers: [string, number][] = [['#9aa6b5', 18], ['#d7dde6', 15], ['#f4f7fa', 10], ['#e3e9f0', 5]];
     for (const [col, w] of railLayers) { railPath(); g.strokeColor = C(col); g.lineWidth = w * S; g.stroke(); }
-    // 炫酷流光：光点沿直道上行、绕弯、再向左横扫顶部（代替横轨，物理不变）
-    const flowCols = ['#ff6d93', '#ffd166', '#7bdff2', '#ffffff'];
-    const flowT = (now / 6) % 900; // 全程约900px循环
-    for (let i = 0; i < 14; i++) {
-      const d = (flowT + i * 64) % 900;
-      let fx = 400, fy = 612 - d;
-      if (d > 436 && d <= 480) { const a = -((d - 436) / 44) * Math.PI / 2; fx = 372 + Math.cos(a) * 28; fy = 176 + Math.sin(a) * 28; }
-      else if (d > 480) { fx = 372 - (d - 480); fy = 148 + (372 - fx) * (372 - fx) / 1000; } // 流光沿弯轨下行
-      if (fx < 160) continue; // 流光到导轨末端为止
-      const col = flowCols[i % 4];
-      this.circle(fx, fy, 5.5, C(col, 55)); // 光晕
-      this.circle(fx, fy, 2.6, C(col, 220)); // 光点芯
-    }
     // MAX蓄力拖尾：满力出弯时速度线残影，强化一刹那飞出来的感觉
     if (this.ball && this.ball.launchPower > 0.9 && (this.ball.mode === 'channel' || this.ball.mode === 'arc' || this.ball.mode === 'exit' || this.ball.mode === 'drop')) {
       for (let i = 1; i <= 3; i++) this.circle(this.ball.x - this.ball.vx * i * 1.6, this.ball.y - this.ball.vy * i * 1.6, 10 - i * 2, C('#ff6d93', 90 - i * 25));
