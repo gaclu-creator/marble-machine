@@ -833,7 +833,7 @@ export class MarbleGame extends Component {
       this.rr(40, 268, 360, 302, 18, C('#fff8f0', 252), C('#f5aec9'), 3);
       this.text('猪猪卡片图鉴', 220, 546, 20, C('#c2185b'));
       const got = this.cardInv.filter(c => c > 0).length;
-      this.text('已收集 ' + got + ' / ' + CARD_DEFS.length, 220, 512, 15, C('#7a1745'), true);
+      this.text('已收集 ' + got + ' / ' + CARD_DEFS.length, 220, 512, 15, C('#ffffff'), true);
       for (let i = 0; i < CARD_DEFS.length; i++) {
         const d = CARD_DEFS[i], col = i % 4, row = Math.floor(i / 4);
         const bx = 88 + col * 82, by = 452 - row * 92;
@@ -847,14 +847,14 @@ export class MarbleGame extends Component {
     // 预计奖励徽章：机台面板顶部空白带，徽章底色+描边与普通提示行明确区分，随投入实时更新
     if (this.phase === 'bet' && !this.showCardInfo) {
       this.rr(123, 132, 200, 24, 12, C('#b3547e', 70));
-      this.rr(120, 134, 200, 24, 12, C('#ffd9e5', 245), C('#e75480'), 2);
-      this.text('预计奖励：' + this.bet * 2 + ' ~ ' + this.bet * 10 + ' 颗', 220, 146, 15, C('#7a1745'), true);
+      this.rr(120, 134, 200, 24, 12, C('#ff8fab', 245), C('#e75480'), 2);
+      this.text('预计奖励：' + this.bet * 2 + ' ~ ' + this.bet * 10 + ' 颗', 220, 146, 15, C('#ffffff'), true);
     } else if ((this.phase === 'add' || (this.phase === 'fly' && this.ball?.mode === 'wait')) && this.mult && now - this.multAt >= 1200 && !this.showCardInfo) {
       const win = this.bet * this.mult.value;
       const cards = Math.floor(win / CONFIG.cardPerCard); // 与结算一致：按奖励总数算卡
       this.rr(123, 132, 200, 24, 12, C('#b3547e', 70));
-      this.rr(120, 134, 200, 24, 12, C('#ffd9e5', 245), C('#e75480'), 2);
-      this.text('预计奖励：' + win + ' 颗' + (cards > 0 ? ' · 卡片 ' + cards + ' 张' : ''), 220, 146, 15, C('#7a1745'), true);
+      this.rr(120, 134, 200, 24, 12, C('#ff8fab', 245), C('#e75480'), 2);
+      this.text('预计奖励：' + win + ' 颗' + (cards > 0 ? ' · 卡片 ' + cards + ' 张' : ''), 220, 146, 15, C('#ffffff'), true);
     }
 
     for (let i = this.labelIdx; i < this.labels.length; i++) this.labels[i].node.active = false;
