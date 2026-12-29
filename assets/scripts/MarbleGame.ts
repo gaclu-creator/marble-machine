@@ -10,7 +10,7 @@ const Y = (y: number) => (380 - y) * S;
 
 const CONFIG = {
   minBet: 5, maxBet: 50, startBalance: 100, adReward: 50, slotCount: 10,
-  cardPerCard: 32, // 奖励珠子每满 32 颗出一张卡片（按奖励总数算，不扣投入）
+  cardPerCard: 48, // 奖励珠子每满 48 颗出一张卡片（按奖励总数算，不扣投入）
   rarities: [ // 卡片稀有度出率（每张独立掷）
     { key: 'common', rate: 0.80 },
     { key: 'rare', rate: 0.15 },
@@ -244,7 +244,7 @@ export class MarbleGame extends Component {
   private fire() {
     const waiting = this.ball && this.ball.mode === 'wait';
     if (!waiting && this.phase !== 'add') return;
-    const vy = -(13.98 + 4.14 * this.power); // 弹簧锤初速：统一重力0.234/帧²（0.65×0.6²时间缩放，全程慢约67%看得清），临界蓄力约17%，低于滑回
+    const vy = -(13.98 + 4.14 * this.power); // 弹簧锤初速：统一重力0.234/帧²（0.65×0.6²时间缩放，全程慢约67%看得清），临界蓄力约15%，低于滑回
     if (waiting) { // 等候中的珠子原地再发射，不消耗新弹珠
       this.ball!.vy = vy; this.ball!.vx = 0; this.ball!.y = 600; this.ball!.mode = 'channel'; this.ball!.launchPower = this.power;
     } else {
@@ -260,7 +260,7 @@ export class MarbleGame extends Component {
     if (this.lit.has(idx)) {
       const win = this.bet * mult.value;
       this.balance += win;
-      const cardGain = Math.floor(win / CONFIG.cardPerCard); // 按奖励总数每满32颗出一张卡：奖励64颗出2张、96颗出3张，以此类推
+      const cardGain = Math.floor(win / CONFIG.cardPerCard); // 按奖励总数每满48颗出一张卡：奖励96颗出2张、144颗出3张，以此类推
       this.cards += cardGain;
       this.cardGain = cardGain;
       this.cardGainR = { common: 0, rare: 0, epic: 0 };
@@ -832,7 +832,7 @@ export class MarbleGame extends Component {
         this.drawCard(bx, by, 0.92, own ? 255 : 60, d.rarity, own ? this.cardInv[i] : 0, i);
         this.text(own ? d.name : '？？？', bx, by - 36, 12, own ? C('#7a1745') : C('#a05a7a', 150), false);
       }
-      this.text('奖励每满 32 颗出 1 张 · 稀有度 80% / 15% / 5%', 220, 286, 11, C('#a05a7a'), false);
+      this.text('奖励每满 48 颗出 1 张 · 稀有度 80% / 15% / 5%', 220, 286, 11, C('#a05a7a'), false);
     }
 
     // 预计奖励徽章：机台面板顶部空白带，徽章底色+描边与普通提示行明确区分，随投入实时更新
