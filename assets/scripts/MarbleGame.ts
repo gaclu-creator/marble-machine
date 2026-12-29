@@ -152,6 +152,7 @@ export class MarbleGame extends Component {
       // 球贴墙能严格物理地滑过，不形成墙-钉楔形口袋（旧版左上钉距墙仅13会卡死）
       let px = 68 + i * 40 + (r % 2 ? 16 : 0) + (rnd() - 0.5) * 6;
       if (i === 0) px = Math.max(px, 70);
+      if (r === 0 && i === 2) px = Math.max(px, 160); // 防嵌钉：第一行第三颗钉距导轨末端出口过近
       if (i === 7) px = Math.min(px, 362);
       const py = 202 + r * 48;
       this.pins.push({ x: px, y: py, guide: r < 2 }); // 上两行导向钉：带12°倾角，打散抛射落点通道
@@ -299,7 +300,7 @@ export class MarbleGame extends Component {
     const ball = this.ball;
     if (!ball) return;
     const dt = 1;
-    if (ball.mode === 'wait') return; // 原地等候：不参与物理
+    if (ball.mode === 'wait') return; // 不可达（预紧初速已淘汰滑回），保留待滑回机制回归
     if (ball.mode === 'channel' || ball.mode === 'arc' || ball.mode === 'exit') {
       // 连贯物理：直道→弯道→横轨同一速度积分，统一重力0.234/帧²全程作用（弯道按切向分量），与钉阵同一重力，
       // 出弯速度由实际速度算，不再公式重置；6子步防高速跳变
@@ -326,7 +327,7 @@ export class MarbleGame extends Component {
           ball.x -= ball.speed * cosA / 12;
           ball.y = 148 + (372 - ball.x) * (372 - ball.x) / 1000;
           ball.spin = -ball.speed / ball.r; ball.rot += ball.spin / 12;
-          if (ball.speed <= 1.14 + 0.96 * ball.launchPower || ball.x <= 150) {
+          if (ball.speed <= 1.14 + 0.96 * ball.launchPower) {
             ball.vx = -ball.speed * cosA; ball.vy = ball.speed * sinA; // 切向抛射
             ball.mode = 'drop'; break;
           }
@@ -338,7 +339,9 @@ export class MarbleGame extends Component {
     // 严格物理：重力积分→接触投影→冲量反弹/摩擦，无脚本轨迹与人为推力
     for (let k = 0; k < 12; k++) {
       const sp0 = Math.hypot(ball.vx, ball.vy);
-      ball.vy += 0.234 / 12; const drag = (1 - 0.00025 * sp0) * (sp0 < 0.3 ? 0.995 : 1); // 低速收敛加速，尾段不磨蹭 ball.vx *= drag; ball.vy *= drag; // 统一重力0.234/帧² + 二次空气阻力，无人为速度上限，12子步接触判定更细
+      ball.vy += 0.234 / 12; // 统一重力0.234/帧²，12子步接触判定更细
+      const drag = (1 - 0.00025 * sp0) * (sp0 < 0.3 ? 0.995 : 1); // 低速收敛加速，尾段不磨蹭
+      ball.vx *= drag; ball.vy *= drag; // 二次空气阻力，无人为速度上限
       ball.x += ball.vx / 12; ball.y += ball.vy / 12; ball.rot += ball.spin / 12; ball.spin *= 0.9995;
       for (let iter = 0; iter < 3; iter++) {
         // 墙恢复系数0.4，低速连续衰减（e随入射速度趋0），无阈值跳变
